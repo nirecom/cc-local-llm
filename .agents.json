@@ -2,6 +2,34 @@
   "version": 1,
   "migrate": {
     "tracker": "done",
-    "issues": "done"
+    "issues": "done",
+    "tests": "done"
+  },
+  "tests": {
+    "dir": "tests",
+    "categorization": "by-type",
+    "categories": [
+      {
+        "dir": "ccgw-naming"
+      },
+      {
+        "dir": "feature-13-ccgw-proxy"
+      },
+      {
+        "dir": "feature-18-serverctl"
+      },
+      {
+        "dir": "feature-86-win-llama-swap-server"
+      },
+      {
+        "dir": "litellm-config"
+      }
+    ],
+    "supportDirs": [
+      "__pycache__",
+      "feature-13-ds4-proxy"
+    ],
+    "testHarness": "off",
+    "caseMarker": "off"
   }
 }
