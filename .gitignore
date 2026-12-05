@@ -21,3 +21,5 @@ __pycache__/
 *.exe
 config.yaml.bak*
 certs/
+
+.migration-state.json
