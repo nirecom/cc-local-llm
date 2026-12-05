@@ -1,12 +1,12 @@
-# Mac-side llama-swap configuration. Manages two ds4-server model entries plus
-# Laguna S 2.1 and Qwen3-Coder-Next, all with no shared group -- llama-swap's
-# default behavior already keeps exactly one model process loaded at a time,
-# killing the previous one before starting the next. That default alone gives
-# all of them mutual exclusivity (any two together exceed the Mac's 128 GB
+# Mac-side llama-swap configuration. Manages a ds4-server entry, Laguna S 2.1
+# and the Qwen3.8 family, all with no shared group -- llama-swap's default
+# behavior already keeps exactly one model process loaded at a time, killing
+# the previous one before starting the next. That default alone gives the
+# large entries mutual exclusivity (any two together exceed the Mac's 128 GB
 # unified memory), so no explicit `groups:` block is needed here.
 #
-# ttl: 0 disables idle-based auto-unload for both entries -- swap-on-request
-# is the only unload trigger. Both backends take a long time to warm-load
+# ttl: 0 disables idle-based auto-unload for every entry -- swap-on-request
+# is the only unload trigger. The large backends take a long time to warm-load
 # (ds4: ~90.9 GB resident; Laguna: ~72-90 GB), so an idle timeout would cause
 # painful reload latency mid-session.
 healthCheckTimeout: 600
@@ -28,8 +28,7 @@ models:
     # runs download_model.sh for a different model -- as happened 2026-09-13,
     # when downloading DeepSeek-V4.1-Flash-Q2 repointed the symlink and would
     # have made this entry (routed to the LiteLLM fable tier) serve V4.1-Flash
-    # instead of V4-Flash on its next load. See deepseek-v4.1-flash below,
-    # which gets the same treatment.
+    # instead of V4-Flash on its next load.
     cmd: >-
       sh -c 'cd "$HOME/git/ds4" && exec
       caffeinate -ism ./ds4-server
@@ -46,39 +45,6 @@ models:
     # check never passes and the load fails at healthCheckTimeout even though the
     # process is up and listening. /v1/models is the cheapest route it does
     # answer. Not needed on laguna-s-2.1: mlx_lm.server implements /health.
-    checkEndpoint: /v1/models
-    ttl: 0
-  # DeepSeek-V4.1-Flash -- a distinct model from deepseek-v4-flash above, not a
-  # quant variant of it. Downloaded 2026-09-13 via `./download_model.sh
-  # ds41f-q2` in ~/git/ds4 (DeepSeek-V4.1-Flash-Q2.gguf, 365.7 GB). At roughly
-  # 3.7x the weight size of deepseek-v4-flash (97.6 GB), it does not fit
-  # resident in the Mac's 128 GB unified memory, so it runs under
-  # --ssd-streaming instead. --model is pinned for the same reason as the
-  # entry above -- see its comment.
-  #
-  # First-pass, conservative flags pending real measurement (docs/tuning.md):
-  # --ctx 32768 and automatic expert-cache sizing, following ds4's own
-  # docs/SSD_STREAMING.md example for a large model on a 128 GB M5 Max
-  # ("Prefer the automatic budget for a first run"). That doc's example also
-  # shows `--nothink`, but that flag belongs to the `ds4` interactive CLI, not
-  # `ds4-server` -- there is no such server flag; thinking mode is controlled
-  # per-request instead (see docs/tuning.md "Thinking control").
-  #
-  # --kv-disk-dir is a separate directory from deepseek-v4-flash's, not shared:
-  # ds4-server's disk KV cache can reuse "compatible rendered-text prefixes"
-  # across quant variants of the same model by default, and V4 Flash / V4.1
-  # Flash are different models, not quant siblings -- sharing a cache directory
-  # risks a wrong-model prefix hit.
-  deepseek-v4.1-flash:
-    cmd: >-
-      sh -c 'cd "$HOME/git/ds4" && exec
-      caffeinate -ism ./ds4-server
-      --port ${PORT} --host 127.0.0.1
-      --model gguf/DeepSeek-V4.1-Flash-Q2.gguf
-      --metal --ssd-streaming --ctx 32768
-      --kv-disk-dir ${env.HOME}/Library/Caches/ds4-server/kv-v4.1-flash
-      --kv-disk-space-mb 8192'
-    proxy: http://127.0.0.1:${PORT}
     checkEndpoint: /v1/models
     ttl: 0
   laguna-s-2.1:
@@ -98,28 +64,7 @@ models:
     # docs/tuning.md ("Server flags (Laguna S 2.1)") and docs/history.md
     # (CONFIG, 2026-08-16). Keep this file to values only -- don't re-derive here.
     concurrencyLimit: 5
-  qwen3-coder-next-80b-a3b:
-    cmd: >-
-      caffeinate -ism mlx_lm.server --host 127.0.0.1 --port ${PORT}
-      --model ${env.HOME}/.lmstudio/models/mlx-community/Qwen3-Coder-Next-8bit
-      --prompt-cache-bytes 20GB
-      --prompt-cache-size 5
-    proxy: http://127.0.0.1:${PORT}
-    ttl: 0
-    # Same mlx_lm.server default-model-routing quirk as laguna-s-2.1 -- see
-    # that entry's comment.
-    useModelName: default_model
-    # Sizing: weights 84.67GB + 200k-ctx active KV ~4.92GB ~= 89.6GB resident,
-    # leaving ~26.4GB headroom to the ~116GB Metal wired ceiling. Hybrid
-    # attention (12/48 full-attention layers, rest Gated DeltaNet with a
-    # fixed-size recurrent state) keeps KV growth far below a dense-attention
-    # model at the same context length. prompt-cache-bytes/concurrencyLimit
-    # are conservative first-pass values pending real-world tuning -- see
-    # docs/tuning.md before adjusting.
-    concurrencyLimit: 3
-  # Qwen3.8-27B family -- dense 28B, not the 80B-A3B family above, so weights
-  # (~29.5GB at 8bit, ~16GB at 4bit) leave far more headroom than
-  # qwen3-coder-next-80b-a3b/qwen3-next-80b-a3b-thinking.
+  # Qwen3.8-27B family -- dense 28B, ~29.5GB at 8bit.
   #
   # This family runs on mlx_vlm.server, not mlx_lm.server. Rationale, the
   # measured MTP A/B, and the two behavioural differences that shape the flags
@@ -150,40 +95,6 @@ models:
     proxy: http://127.0.0.1:${PORT}
     ttl: 0
     useModelName: ${env.HOME}/.lmstudio/models/mlx-community/Qwen3.8-27B-8bit
-    concurrencyLimit: 3
-  qwen3.8-27b-4bit:
-    cmd: >-
-      caffeinate -ism mlx_vlm.server --host 127.0.0.1 --port ${PORT}
-      --model ${env.HOME}/.lmstudio/models/mlx-community/Qwen3.8-27B-4bit
-      --max-num-seqs 3
-    proxy: http://127.0.0.1:${PORT}
-    ttl: 0
-    useModelName: ${env.HOME}/.lmstudio/models/mlx-community/Qwen3.8-27B-4bit
-    concurrencyLimit: 3
-  qwen3.8-27b-4bit-mtp:
-    cmd: >-
-      caffeinate -ism mlx_vlm.server --host 127.0.0.1 --port ${PORT}
-      --model ${env.HOME}/.lmstudio/models/mlx-community/Qwen3.8-27B-4bit
-      --draft-model ${env.HOME}/.lmstudio/models/mlx-community/Qwen3.8-27B-MTP-4bit
-      --draft-kind mtp
-      --max-num-seqs 3
-    proxy: http://127.0.0.1:${PORT}
-    ttl: 0
-    useModelName: ${env.HOME}/.lmstudio/models/mlx-community/Qwen3.8-27B-4bit
-    concurrencyLimit: 3
-  qwen3.8-27b-uncensored-4bit:
-    # Third-party abliterated fine-tune (orcarouter), ~15GB -- the one entry in
-    # this family that is not an mlx-community conversion of the stock
-    # checkpoint. Its weights genuinely differ from the base model, so no MTP
-    # adapter is paired with it: the drafter was split from stock Qwen3.8-27B
-    # and the fine-tune's weight drift would depress its acceptance rate.
-    cmd: >-
-      caffeinate -ism mlx_vlm.server --host 127.0.0.1 --port ${PORT}
-      --model ${env.HOME}/.lmstudio/models/orcarouter/Qwen3.8-27B-Uncensored-MLX
-      --max-num-seqs 3
-    proxy: http://127.0.0.1:${PORT}
-    ttl: 0
-    useModelName: ${env.HOME}/.lmstudio/models/orcarouter/Qwen3.8-27B-Uncensored-MLX
     concurrencyLimit: 3
   # Qwen3.8-Flash-Next -- 125B-A6B MoE plus 51B hashed n-gram PLE embeddings,
   # self-converted to a mixed 3/8-bit MLX build (85GB, 4.094 bpw): routers and
@@ -235,25 +146,3 @@ models:
     ttl: 0
     useModelName: ${env.HOME}/.lmstudio/models/nirecom/Qwen3.8-Flash-Next-mixed-3_8bit
     concurrencyLimit: 1
-  qwen3-next-80b-a3b-thinking:
-    # Same Qwen3-Next-80B-A3B base architecture as qwen3-coder-next-80b-a3b
-    # above (hybrid Gated DeltaNet/Gated Attention, 80B/3B, 84.7GB in 8bit),
-    # but the Thinking variant instead of Coder -- an A/B alternative for the
-    # opus tier when Coder-Next's lack of a thinking mode is the bottleneck.
-    # Switch between the two with `scripts/set-model.sh opus <key>` -- both are
-    # mlx_lm.server/openai-shape, so it's a same-shape swap needing no manual
-    # litellm-server/config.yaml edit.
-    cmd: >-
-      caffeinate -ism mlx_lm.server --host 127.0.0.1 --port ${PORT}
-      --model ${env.HOME}/.lmstudio/models/mlx-community/Qwen3-Next-80B-A3B-Thinking-8bit
-      --prompt-cache-bytes 20GB
-      --prompt-cache-size 5
-    proxy: http://127.0.0.1:${PORT}
-    ttl: 0
-    # Same mlx_lm.server default-model-routing quirk as laguna-s-2.1 -- see
-    # that entry's comment.
-    useModelName: default_model
-    # Sizing mirrors qwen3-coder-next-80b-a3b (identical weight size, same
-    # hybrid-attention KV profile) -- see that entry's comment and
-    # docs/tuning.md before adjusting.
-    concurrencyLimit: 3

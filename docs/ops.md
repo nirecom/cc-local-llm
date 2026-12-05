@@ -154,8 +154,8 @@ scaffolds `.env`:
 ```sh
 ~/git/cc-local-llm/install.sh
 ```
-Both MLX packages are needed and coexist as separate uv tools: mlx-lm serves Laguna and the
-Qwen3-Next family, mlx-vlm serves the Qwen3.8-27B family including its MTP speculative-decoding
+Both MLX packages are needed and coexist as separate uv tools: mlx-lm serves Laguna, mlx-vlm
+serves the Qwen3.8 family (27B and Flash-Next) including their MTP speculative-decoding
 variants — see [tuning.md](tuning.md#mtp-speculative-decoding-qwen3827b) for why.
 
 It cannot download model weights itself — confirm

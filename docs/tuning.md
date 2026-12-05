@@ -20,12 +20,15 @@ incidents that produced these values in [history.md](history.md).
 | `--host 127.0.0.1` | — | Loopback only; the proxy (scripts/ccgw-proxy.sh) is the LAN endpoint. |
 | `--model` | `gguf/DeepSeek-V4-Flash-...gguf` (explicit path) | Added 2026-09-13. Previously unset, so ds4-server fell back to its default `ds4flash.gguf`, a symlink `download_model.sh` repoints to whatever it last downloaded/selected in `~/git/ds4`. That made this entry's real weights depend on unrelated activity in the ds4 checkout -- downloading DeepSeek-V4.1-Flash-Q2 repointed the symlink and would have served it here on the next load. Pinning the path makes the entry's weights independent of the symlink's current target. |
 
-## Server flags (DeepSeek-V4.1-Flash, ds4-server, first pass)
+## Server flags (DeepSeek-V4.1-Flash, ds4-server, first pass) — retired
+
+**Retired 2026-12-06:** the `deepseek-v4.1-flash` entry and its weights were removed
+(never routed). This section stays as the measured cost of `--ssd-streaming` on this Mac
+-- consult it before adding any model that only fits under streaming.
 
 Added 2026-09-13 as a `deepseek-v4.1-flash` llama-swap entry after downloading
 DeepSeek-V4.1-Flash-Q2.gguf (365.7 GB) into `~/git/ds4/gguf/`. Distinct model from
 deepseek-v4-flash above, not a quant variant of it -- see that entry's `--model` row.
-Not yet routed to any LiteLLM tier; a candidate to try, same as laguna-s-2.1 below.
 
 At ~3.7x deepseek-v4-flash's weight size (97.6 GB), it does not fit resident in the
 Mac's 128 GB unified memory, so it needs `--ssd-streaming` -- and, per ds4's own
@@ -138,7 +141,7 @@ no `qwen3_5_mtp` module at all — pointing `--draft-model` at an MTP adapter th
 (`mlx_vlm/speculative/drafters/qwen3_5_mtp/`), and Qwen3.8-27B is itself multimodal
 (`Qwen3_5ForConditionalGeneration`), so mlx-vlm is its proper home. Installed by
 [install/mac/mlx-vlm.sh](../install/mac/mlx-vlm.sh); the two packages coexist as separate
-uv tools, so Laguna and Qwen3-Next keep using mlx-lm untouched.
+uv tools, so Laguna keeps using mlx-lm untouched.
 
 The **non**-MTP entries stay on the same server on purpose: with only the drafter differing,
 the A/B below is controlled rather than a comparison of two different runtimes.
@@ -166,10 +169,6 @@ Two behavioural differences from `mlx_lm.server` shape the flags in
 `jinja2` is a missing dependency in mlx-vlm's `requirements.txt`, so the installer adds it with
 `--with jinja2`. Without it the server starts and passes `/health`, then fails **every**
 completion with `apply_chat_template requires jinja2 to be installed`.
-
-`qwen3.8-27b-uncensored-4bit` (orcarouter abliterated fine-tune) is deliberately unpaired: the
-drafter was split from the stock checkpoint, and that weight drift would depress its acceptance
-rate.
 
 ## Qwen3.8-Flash-Next (3bit)
 
