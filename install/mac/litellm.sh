@@ -34,7 +34,11 @@ echo "Installing litellm (proxy extra)..."
 # removed the internal get_flat_dependant() that litellm's proxy code still
 # imports, breaking `litellm --version` / server startup. Pin below that until
 # litellm ships a release compatible with newer fastapi.
-if ! uv tool install --with "fastapi<0.140.7" "litellm[proxy]"; then
+#
+# litellm 1.114.0's proxy imports a2a-sdk at startup but declares it only under
+# the extra-proxy extra, so without it the server dies with "TypeError: NoneType
+# takes no arguments". The range mirrors litellm's own extra-proxy constraint.
+if ! uv tool install --with "fastapi<0.140.7" --with "a2a-sdk>=1.1.0,<2.0" "litellm[proxy]"; then
     printf "${C_YELLOW}litellm installation failed.${C_RESET}\n" >&2
     exit 1
 fi
