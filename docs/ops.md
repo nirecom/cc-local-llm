@@ -155,7 +155,7 @@ scaffolds `.env`:
 ```
 Both MLX packages are needed and coexist as separate uv tools: mlx-lm serves Laguna, mlx-vlm
 serves the Qwen3.8 family (27B and Flash-Next) including their MTP speculative-decoding
-variants — see [tuning.md](tuning.md#mtp-speculative-decoding-qwen3827b) for why.
+variants — see [tuning/qwen3.8.md](tuning/qwen3.8.md#mtp-speculative-decoding-qwen38-27b) for why.
 
 It cannot download model weights itself — confirm
 `~/.lmstudio/models/poolside/Laguna-S-2.1-NVFP4-mlx` exists (via LM Studio or `huggingface-cli`)
@@ -446,7 +446,7 @@ Terminal alternative (no VS Code): set the same env vars the wrapper does
 (see [scripts/code-ccgw.ps1](../scripts/code-ccgw.ps1) for the full list) and run `claude`.
 
 Optional per-tier thinking split: also set the `ANTHROPIC_DEFAULT_*_MODEL` vars from
-[tuning.md](tuning.md#per-tier-thinking-split-without-a-router-optional).
+[tuning/env-vars.md](tuning/env-vars.md#per-tier-thinking-split-without-a-router-optional).
 
 **Verify connectivity:** after launch, run `/context` and confirm CC reports the local window
 (102400, the floor the launcher sets) rather than a cloud 200K / 1M. Grow the conversation and

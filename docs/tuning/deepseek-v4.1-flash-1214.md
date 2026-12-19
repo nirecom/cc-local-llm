@@ -47,7 +47,7 @@ The served entry pins `--model` to the Q2 file and does not use the `ds4flash.gg
 | `--kv-cache-cold-max-tokens`, `--kv-cache-continued-interval-tokens` | `90000`, `50000` | Same values as `deepseek-v4-flash`. Set for the 128K run only. |
 
 The client window stays at 102400 for every tier; see
-[tuning.md](../tuning.md#why-the-context-window-is-102400-and-why-the-floor-is-here).
+[windows-host.md](windows-host.md#why-the-context-window-is-102400-and-why-the-floor-is-here).
 
 ### Memory plan (from the server log)
 

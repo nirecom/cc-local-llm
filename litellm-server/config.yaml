@@ -85,7 +85,7 @@ model_list:
   # tier uses: llama-swap serves /v1/chat/completions, so a bare origin yields the
   # backend's own "404 page not found" rather than any LiteLLM-level error. The body
   # model rewrite either MLX server needs is llama-swap's useModelName -- note the two want
-  # opposite values there; see docs/tuning.md#mtp-speculative-decoding-qwen3827b.
+  # opposite values there; see docs/tuning/qwen3.8.md#mtp-speculative-decoding-qwen38-27b.
   - model_name: qwen3.8-flash-next-mixed-3_8bit
     litellm_params:
       ccgw_tiers: [opus]

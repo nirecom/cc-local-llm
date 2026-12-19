@@ -2,7 +2,7 @@
 # mlx-vlm.sh - Install mlx-vlm from git main (the mlx_vlm.server backends, and MLX model conversion)
 #
 # Why a second MLX server package alongside mlx-lm, and why git main rather than
-# PyPI: docs/tuning.md ("MTP speculative decoding (Qwen3.8-27B)").
+# PyPI: docs/tuning/qwen3.8.md ("MTP speculative decoding (Qwen3.8-27B)").
 
 # Color fallback (no dotfiles dependency -- standalone-safe pattern from claude-code.sh)
 if [ -z "${C_RESET+x}" ]; then

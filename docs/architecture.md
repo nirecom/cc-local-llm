@@ -90,7 +90,7 @@ Claude Code injects volatile content into every system prompt: working directory
 
 Each rule is a pure function; all five are applied in order via `apply_all()`. The pipeline is transparent for unrecognized paths and non-JSON bodies.
 
-The four cache rules only pay off where the backend actually keeps a prefix cache. That is true of ds4 (`--kv-disk-dir`) and **not** of the mlx-vlm-hosted tiers, whose prefix cache is off by default — see [tuning.md](tuning.md#prefix-caching-apc-is-off).
+The four cache rules only pay off where the backend actually keeps a prefix cache. That is true of ds4 (`--kv-disk-dir`) and **not** of the mlx-vlm-hosted tiers, whose prefix cache is off by default — see [tuning/qwen3.8.md](tuning/qwen3.8.md#prefix-caching-apc).
 
 Two body shapes reach the proxy, because the gateway in front of it converts the Opus tier to the OpenAI shape while the Fable tier stays Anthropic. The shape is decided from the request path alone (`/v1/messages` → Anthropic, `/v1/chat/completions` and `/chat/completions` → OpenAI) and passed to every rule as a mandatory argument — never sniffed from the body, which the client controls, and never defaulted, since a forgotten argument would then normalize the wrong field set silently.
 
@@ -147,7 +147,7 @@ The Qwen3.8-27B family runs on a second MLX server, `mlx_vlm.server` — the onl
 load its MTP speculative-decoding drafters. It speaks the same OpenAI shape, so nothing above
 changes, but it inverts the directive: it registers the loaded model under its `--model` path,
 so `useModelName` must carry that path rather than `default_model`. Rationale and the measured
-MTP speedup: [tuning.md](tuning.md#mtp-speculative-decoding-qwen3827b).
+MTP speedup: [tuning/qwen3.8.md](tuning/qwen3.8.md#mtp-speculative-decoding-qwen38-27b).
 
 ### Why ds4-server is no longer a launchd-managed always-on service
 

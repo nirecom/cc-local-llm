@@ -61,7 +61,7 @@ models:
   #
   # This family runs on mlx_vlm.server, not mlx_lm.server. Rationale, the
   # measured MTP A/B, and the two behavioural differences that shape the flags
-  # below: docs/tuning.md ("MTP speculative decoding (Qwen3.8-27B)"). In short:
+  # below: docs/tuning/qwen3.8.md ("MTP speculative decoding (Qwen3.8-27B)"). In short:
   # only mlx-vlm can load the qwen3_5_mtp drafters, and keeping the non-MTP
   # entries on the same server is what makes the MTP A/B a controlled one.
   # Installed by install/mac/mlx-vlm.sh.
@@ -100,7 +100,7 @@ models:
   # bpw, more than the 3.705 of unsloth's UD-IQ3_XXS GGUF, which is fine); it
   # spent them uniformly, so the routers, the indexer and the PLE table ran on
   # the same 3-bit grid as the experts and their discrete selections inverted.
-  # Why these bit widths and not a publisher's build: docs/tuning.md.
+  # Why these bit widths and not a publisher's build: docs/tuning/qwen3.8.md.
   #
   # --max-num-seqs 1, unlike the Qwen3.8-27B family above: mlx-vlm's qwen4_exp
   # README says the QSA cache path is not yet wired into continuous batching.
@@ -128,7 +128,7 @@ models:
     # This layout resolves to exact mode, not block, so the block knobs do not apply.
     # One entry keeps the full-length snapshot, which is the one a continuation turn
     # matches; a second would only add the identical-resend case, at another full copy
-    # of the KV. Halves the reachable context -- see docs/tuning.md before routing a
+    # of the KV. Halves the reachable context -- see docs/tuning/qwen3.8.md before routing a
     # tier here. The token-queue timeout is raised because its 600s default is
     # what a long prefill hits first: 206,819 tokens took 717s and fit in memory.
     env:
