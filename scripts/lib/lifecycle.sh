@@ -49,7 +49,7 @@ _ds4_cmd() {
         server)
             HOST="${DS4_SERVER_HOST:-127.0.0.1}"
             _ds4_check_hostport DS4_SERVER_HOST "$HOST"
-            echo "caffeinate -ism ./ds4-server --metal --quality --ctx 393216 --kv-disk-dir \"$HOME/Library/Caches/ds4-server/kv\" --kv-disk-space-mb 32768 --kv-cache-cold-max-tokens 90000 --kv-cache-continued-interval-tokens 50000 --warm-weights --batched-session 2 --host \"$HOST\""
+            echo "caffeinate -ism ./ds4-server --model gguf/DeepSeek-V4.1-Flash-1214-IQ2_XXS-Q2_K-imatrix.gguf --metal --ssd-streaming --ctx 131072 --kv-disk-dir \"$HOME/Library/Caches/ds4-server/kv-v4.1-flash-1214\" --kv-disk-space-mb 8192 --kv-cache-cold-max-tokens 90000 --kv-cache-continued-interval-tokens 50000 --host \"$HOST\""
             ;;
         llama-swap)
             _host="${LLAMA_SWAP_HOST:-127.0.0.1}"

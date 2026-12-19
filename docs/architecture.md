@@ -7,7 +7,7 @@ host facts in [infrastructure.md](infrastructure.md); chronology in [history.md]
 
 ## Goal
 
-Use DeepSeek V4 Flash (via ds4-server) as a self-hosted stand-in for the Opus/Sonnet Claude
+Use DeepSeek V4.1 Flash (via ds4-server) as a self-hosted stand-in for the Opus/Sonnet Claude
 Code backend, primarily to run the agents-repo workflow without per-token API cost.
 
 ## Why a plain base-URL swap works
@@ -119,9 +119,9 @@ Until then it stays here as a deliberate hold, not drift.
 
 ## Mac backend layer (llama-swap)
 
-The Mac hosts two mutually-exclusive local models — ds4-server (DeepSeek V4 Flash) and
-Laguna S 2.1 (`mlx_lm.server`, 4-bit NVFP4 MLX). Together their resident weights (~90.9 GB +
-~72-90 GB) exceed the Mac's 128 GB unified memory, so at most one may be loaded at a time.
+The Mac hosts two mutually-exclusive local models — ds4-server (DeepSeek V4.1 Flash) and
+Laguna S 2.1 (`mlx_lm.server`, 4-bit NVFP4 MLX). Together their memory use (~94 GiB +
+~72-90 GB) exceeds the Mac's 128 GB unified memory, so at most one may be loaded at a time.
 
 **Mac llama-swap** (`llama-swap/m5-max-128gb/config.yaml`, listen `127.0.0.1:18080`) is the CCGW Proxy's
 sole upstream and the only service needed to manage this — it spawns and kills ds4-server /
@@ -183,7 +183,7 @@ backends:
 | Haiku | `qwen3.8-27b` | the Sonnet entry, shared — that host's swap group is exclusive, so a second model would evict this one on every call | Anthropic to OpenAI |
 | Sonnet | `qwen3.8-27b` | Qwen3.8-27B-UD-Q3_K_XL via llama-swap (<windows-host>, Caddy TLS front `:8443/v1`) | Anthropic to OpenAI |
 | Subagent | `qwen3.8-27b` | the Sonnet entry again, for the same exclusivity reason | Anthropic to OpenAI |
-| Fable | `deepseek-v4-flash` | CCGW Proxy (<mac-host>, :8443) | None (Anthropic passthrough) |
+| Fable | `deepseek-v4.1-flash-1214` | CCGW Proxy (<mac-host>, :8443) | None (Anthropic passthrough) |
 | Opus | `qwen3.8-flash-next-mixed-3_8bit` | CCGW Proxy (<mac-host>, :8443) | Anthropic to OpenAI |
 
 ### The tier map lives in the config, not in each host's .env

@@ -2,16 +2,13 @@
 # Tests: scripts/lib/lifecycle.sh
 # Tags: lifecycle, serverctl, scope:issue-specific
 #
-# Scenario: _ds4_cmd server emits the exact ds4-server launch flag string
-# (issue #34: --batched-session 2 added, --kv-cache-continued-interval-tokens
-# raised 25000 -> 50000); _ds4_cmd proxy is locked symmetrically.
-#
+# Scenario: _ds4_cmd server emits the exact launch flags for DeepSeek-V4.1-Flash-1214
+# (explicit --model, --ssd-streaming, --ctx 131072, KV dir kv-v4.1-flash-1214,
+# 8192 MB, continued interval 50000); the proxy branch is locked symmetrically.
 # Skips (exit 77) until scripts/lib/lifecycle.sh exists.
-# TL3 gap (what this test does NOT catch):
-# - whether the real binary accepts `--batched-session 2` (unknown option = 2)
-# - whether the running launchd LaunchAgent picks up the new flags
-# Mitigated at user_verification by a `ds4-server --help` acceptance check, and
-# by `ps -o args=` after the post-merge restart.
+# TL3 gap: not caught here - whether the real binary accepts --model/--ssd-streaming
+# and loads the 365.7 GB GGUF within 128 GB, or whether launchd picks up the flags.
+# Mitigated by a `ds4-server --help` check and `ps -o args=` after the restart.
 set -u
 
 # REPO comes from $0's logical location (no symlink resolution — see
@@ -40,7 +37,7 @@ unset DS4_SERVER_HOST
 # it is isolated in a subshell and only the command string is captured.
 CMD="$(bash -c '. "$1"; _ds4_cmd server' _ "$LIFECYCLE")" || fail "_ds4_cmd server exited non-zero"
 
-EXPECT="caffeinate -ism ./ds4-server --metal --quality --ctx 393216 --kv-disk-dir \"$HOME/Library/Caches/ds4-server/kv\" --kv-disk-space-mb 32768 --kv-cache-cold-max-tokens 90000 --kv-cache-continued-interval-tokens 50000 --warm-weights --batched-session 2 --host \"127.0.0.1\""
+EXPECT="caffeinate -ism ./ds4-server --model gguf/DeepSeek-V4.1-Flash-1214-IQ2_XXS-Q2_K-imatrix.gguf --metal --ssd-streaming --ctx 131072 --kv-disk-dir \"$HOME/Library/Caches/ds4-server/kv-v4.1-flash-1214\" --kv-disk-space-mb 8192 --kv-cache-cold-max-tokens 90000 --kv-cache-continued-interval-tokens 50000 --host \"127.0.0.1\""
 
 # --- A. Full-string equality lock (primary) ---------------------------------
 # Catches flag addition, removal, reordering, and value changes in one shot.
@@ -52,8 +49,13 @@ EXPECT="caffeinate -ism ./ds4-server --metal --quality --ctx 393216 --kv-disk-di
 # --- B. Per-flag diagnostic assertions --------------------------------------
 # Deliberately overlapping with A: A reports the whole diff, B names the flag.
 case "$CMD" in
-    *"--batched-session 2"*) ;;
-    *) fail "--batched-session 2 is missing from the ds4-server launch command" ;;
+    *"--ssd-streaming"*) ;;
+    *) fail "--ssd-streaming is missing: without it the 365.7 GB model tries to load fully into 128 GB of memory" ;;
+esac
+
+case "$CMD" in
+    *"--model gguf/DeepSeek-V4.1-Flash-1214-IQ2_XXS-Q2_K-imatrix.gguf"*) ;;
+    *) fail "explicit --model gguf/DeepSeek-V4.1-Flash-1214-IQ2_XXS-Q2_K-imatrix.gguf is missing: the default ds4flash.gguf symlink gets repointed by downloads" ;;
 esac
 
 case "$CMD" in

@@ -7,12 +7,12 @@
 #
 # ttl: 0 disables idle-based auto-unload for every entry -- swap-on-request
 # is the only unload trigger. The large backends take a long time to warm-load
-# (ds4: ~90.9 GB resident; Laguna: ~72-90 GB), so an idle timeout would cause
+# (ds4: ~94 GiB planned; Laguna: ~72-90 GB), so an idle timeout would cause
 # painful reload latency mid-session.
 healthCheckTimeout: 600
 logLevel: info
 models:
-  deepseek-v4-flash:
+  deepseek-v4.1-flash-1214:
     # ds4-server resolves several of its inputs relative to the process cwd --
     # the default model file `ds4flash.gguf` and the Metal kernel sources under
     # `metal/` are both looked up that way. llama-swap spawns it with llama-swap's
@@ -21,25 +21,18 @@ models:
     # "upstream command exited prematurely". Pinning the cwd via `sh -c` fixes
     # the whole class at once, rather than absolutizing each path one at a time.
     #
-    # -m/--model is pinned explicitly rather than left at ds4-server's default
-    # (`ds4flash.gguf`, a symlink `download_model.sh` repoints to whatever was
-    # downloaded/selected most recently in ~/git/ds4). Without the pin, this
-    # entry's real weight file silently changes underneath it whenever anyone
-    # runs download_model.sh for a different model -- as happened 2026-09-13,
-    # when downloading DeepSeek-V4.1-Flash-Q2 repointed the symlink and would
-    # have made this entry (routed to the LiteLLM fable tier) serve V4.1-Flash
-    # instead of V4-Flash on its next load.
+    # Why --model is pinned, and every other flag: docs/tuning.md
+    # ("Server flags (ds4-server)").
     cmd: >-
       sh -c 'cd "$HOME/git/ds4" && exec
       caffeinate -ism ./ds4-server
       --port ${PORT} --host 127.0.0.1
-      --model gguf/DeepSeek-V4-Flash-Layers37-42Q4KExperts-OtherExpertLayersIQ2XXSGateUp-Q2KDown-AProjQ8-SExpQ8-OutQ8-chat-v2-imatrix-fixed-0731.gguf
-      --metal --quality --ctx 393216
-      --kv-disk-dir ${env.HOME}/Library/Caches/ds4-server/kv
-      --kv-disk-space-mb 32768
+      --model gguf/DeepSeek-V4.1-Flash-1214-IQ2_XXS-Q2_K-imatrix.gguf
+      --metal --ssd-streaming --ctx 131072
+      --kv-disk-dir ${env.HOME}/Library/Caches/ds4-server/kv-v4.1-flash-1214
+      --kv-disk-space-mb 8192
       --kv-cache-cold-max-tokens 90000
-      --kv-cache-continued-interval-tokens 50000
-      --warm-weights --batched-session 2'
+      --kv-cache-continued-interval-tokens 50000'
     proxy: http://127.0.0.1:${PORT}
     # ds4-server serves no /health route (404), so llama-swap's default health
     # check never passes and the load fails at healthCheckTimeout even though the

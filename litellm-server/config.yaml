@@ -49,7 +49,7 @@ model_list:
     model_info:
       supports_xhigh_reasoning_effort: true
 
-  # --- Fable tier: DeepSeek V4 Flash via CCGW Proxy -> Mac swap layer ---
+  # --- Fable tier: DeepSeek V4.1 Flash 1214 via CCGW Proxy -> Mac swap layer ---
   # The Mac backends are mutually exclusive (see llama-swap/m5-max-128gb/config.yaml in this
   # repo) -- only one can be resident at once. They sit on separate Claude Code tiers
   # so /model switches between them: fable -> ds4, opus -> whichever llama-swap entry
@@ -57,18 +57,19 @@ model_list:
   #
   # ds4-server accepts the Anthropic shape directly, so this route keeps the
   # anthropic/ provider and reaches the proxy at POST <origin>/v1/messages.
-  - model_name: deepseek-v4-flash
+  - model_name: deepseek-v4.1-flash-1214
     litellm_params:
       ccgw_tiers: [fable]
-      model: anthropic/deepseek-v4-flash
+      model: anthropic/deepseek-v4.1-flash-1214
       api_base: os.environ/LITELLM_CCGW_PROXY_URL
       api_key: os.environ/LITELLM_CCGW_PROXY_API_KEY
       stream: true
       max_tokens: 8192
-      context_window: 393216
+      context_window: 131072
       # Inert on the anthropic/ passthrough; kept so every tier carries the line.
       allowed_openai_params: ["reasoning_effort"]
-    # ds4 has a real max mode, so unlike the Qwen tiers it declares supports_max.
+    # ds4 accepts max, so unlike the Qwen tiers this declares supports_max. Below
+    # ctx 393216 ds4 itself runs max as HIGH.
     model_info:
       supports_xhigh_reasoning_effort: true
       supports_max_reasoning_effort: true
