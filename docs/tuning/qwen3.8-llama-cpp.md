@@ -87,8 +87,8 @@ output, strict JSON schema, instruction-over-prior, exact stop count, YAML perso
 No significant adherence difference: the easy battery's 1-probe gap reversed on the harder set.
 Both models share the same failure mode on `yaml_persona_lock` (persona constraint not maintained
 across a turn). The imatrix-calibration hypothesis for adherence improvement is not supported by
-this data. UD's measurable advantages are on the performance side: prefill ≈ 2× and an mmap
-memory model where the binding ceiling is 128 GB physical RAM rather than the 115.45 GB Metal
+this data. UD's measurable advantages are decode speed at short and mid context (the throughput
+table above; MLX prefill is faster from ~53k up) and an mmap memory model where the binding ceiling is 128 GB physical RAM rather than the 115.45 GB Metal
 working-set limit.
 
 **IFEval (standardized adherence benchmark).** The ad-hoc 8-probe batteries above are self-authored
