@@ -54,7 +54,7 @@ _ds4_pgrep_pattern() {
 
 # Foreground-launcher wrapper filename under scripts/, used by launchd
 # ProgramArguments. Each name is the component it launches: ccgw-proxy is the
-# gateway's own reverse proxy, ds4-server is the DeepSeek V4 Flash backend, and
+# gateway's own reverse proxy, ds4-server is the DeepSeek backend, and
 # llama-swap/litellm are third-party tools that keep their own names.
 _ds4_wrapper_script() {
     case "$1" in

@@ -8,121 +8,30 @@ incidents that produced these values in [history.md](history.md).
 
 | Flag | Value | Why |
 |---|---|---|
-| `--metal` | — | Apple GPU backend. |
-| `--quality` | on | Prefer exact kernels over faster approximate paths. Direct accuracy lever under the q2-q4 quant; costs some tok/s (accepted). |
-| `--ctx` | `393216` | 384K context, and the gate for Think Max (`DS4_THINK_MAX_MIN_CONTEXT = 393216`). See "Think Max" below. |
-| `--kv-disk-dir` | `~/Library/Caches/ds4-server/kv` | Persistent + Time Machine-excluded by macOS default. `/tmp` was rejected (non-persistent, and TM-*included* → would back up 100s of GB). Same SSD volume, so no speed loss. |
-| `--kv-disk-space-mb` | `32768` | 32 GB cap: skips pathologically large single checkpoints and bounds eviction. Not a total-write cap (eviction deletes, so churn can still exceed it). Lowered back from 64 GB (2026-07-13) — header analysis of the live cache showed only 34 total hits across 52 files, 68% of bytes never reused; the 2026-07-11 raise to 64 GB likely masked a gap in the eviction score (`(effective_hits+1) × tokens/file_size`, half-life-decayed) rather than fixing a real capacity shortfall — a brand-new unhit checkpoint scores identically to an ancient unhit one, so the larger budget mainly let dead sessions linger. Rolled back pending real `kv cache evicted`/`kv cache hit` log evidence (now persisted to `~/Library/Logs/ds4-server/kvcache.log`, see `scripts/ds4-server.sh`) on whether a live session's checkpoint is ever evicted prematurely at this budget. |
+| `--metal`, `--ssd-streaming` | on | Apple GPU backend. The weights are 365.7 GB, so most routed experts are read from SSD; without streaming ds4 tries to load them all. |
+| `--ctx` | `131072` | Leaves room above the 76,800 tokens at which Claude Code compacts, because ds4 counts the same text as more tokens. Below the Think Max gate; see "Think Max" below. |
+| `--kv-disk-dir` | `~/Library/Caches/ds4-server/kv-v4.1-flash-1214` | One directory per model, so no other model's prefix is reused. Persistent + Time Machine-excluded by macOS default. `/tmp` was rejected (non-persistent, and TM-*included* → would back up 100s of GB). Same SSD volume, so no speed loss. |
+| `--kv-disk-space-mb` | `8192` | 8 GB cap, the value measured with this model. Skips pathologically large single checkpoints and bounds eviction. Not a total-write cap (eviction deletes, so churn can still exceed it). `deepseek-v4-flash` ran at 32 GB, lowered back from 64 GB (2026-07-13) — header analysis of the live cache showed only 34 total hits across 52 files, 68% of bytes never reused; the 2026-07-11 raise to 64 GB likely masked a gap in the eviction score (`(effective_hits+1) × tokens/file_size`, half-life-decayed) rather than fixing a real capacity shortfall — a brand-new unhit checkpoint scores identically to an ancient unhit one, so the larger budget mainly let dead sessions linger. Rolled back pending real `kv cache evicted`/`kv cache hit` log evidence (now persisted to `~/Library/Logs/ds4-server/kvcache.log`, see `scripts/ds4-server.sh`) on whether a live session's checkpoint is ever evicted prematurely at this budget. |
 | `--kv-cache-cold-max-tokens` | `90000` | Largest single cold-save snapshot; big enough to cache a typical CC initial context in one write, below `--ctx`. |
 | `--kv-cache-continued-interval-tokens` | `50000` | **The write-amplification lever.** Each continued checkpoint rewrites the whole live prefix (not a delta), doubled f16→f32. The default 10000 caused a 137 GB write storm; 25000 more than halved the churn. Doubled again to 50000 on 2026-08-10 (#34): over the 0713–0811 window `reason=continued` was still 317 writes / 325.94 GiB, 37% of all KV disk writes. Note the reduction is **not** linear — a longer interval means each individual checkpoint is larger, so halving the checkpoint count does not halve the bytes. |
-| `--warm-weights` | on | Page in the whole model at startup. RSS ~90.9 GB is expected, not a leak. |
-| `--batched-session` | `2` | **Number of resident KV sessions.** With a single live KV slot, the main conversation, sub-agents and one-off small prompts evict each other's prefix every time they interleave. Over the 0713–0811 window every one of the 548 live-cache misses was `token-mismatch`, and 55% of them shared under 1000 tokens of common prefix — i.e. the slot had been handed to an unrelated request. That eviction is also what produced `reason=evict` 475.00 GiB, 54% of all KV disk writes. So the single slot is the **common cause** of both the 30.7 hours of cold prefill and the bulk of the disk churn, which is why it is attacked first. Started at N=2 rather than N=3 because the premise for sizing N — "~1.3 GB per KV session" — is a derived figure that has never been measured (#34); confirm real RSS before deciding on N=3. |
 | `--host 127.0.0.1` | — | Loopback only; the proxy (scripts/ccgw-proxy.sh) is the LAN endpoint. |
-| `--model` | `gguf/DeepSeek-V4-Flash-...gguf` (explicit path) | Added 2026-09-13. Previously unset, so ds4-server fell back to its default `ds4flash.gguf`, a symlink `download_model.sh` repoints to whatever it last downloaded/selected in `~/git/ds4`. That made this entry's real weights depend on unrelated activity in the ds4 checkout -- downloading DeepSeek-V4.1-Flash-Q2 repointed the symlink and would have served it here on the next load. Pinning the path makes the entry's weights independent of the symlink's current target. |
+| `--model` | `gguf/DeepSeek-V4.1-Flash-1214-IQ2_XXS-Q2_K-imatrix.gguf` | Always set explicitly. The default `ds4flash.gguf` is a symlink that `download_model.sh` repoints to whatever it last downloaded, so an unrelated download would change the served weights. That happened on 2026-09-13. |
 
-## Server flags (DeepSeek-V4.1-Flash, ds4-server, first pass) — retired
+These flags serve **DeepSeek-V4.1-Flash-1214**, which replaced `deepseek-v4-flash` on the fable tier
+on 2026-12-19 ([measurements and caveats](tuning/deepseek-v4.1-flash-1214.md)).
 
-**Retired 2026-12-06:** the `deepseek-v4.1-flash` entry and its weights were removed
-(never routed). This section stays as the measured cost of `--ssd-streaming` on this Mac
--- consult it before adding any model that only fits under streaming.
+Left out because they were never measured together with `--ssd-streaming`: `--quality`,
+`--warm-weights` and `--batched-session 2`. With one KV session, the main conversation and
+sub-agents evict each other's prefix when they interleave: under `deepseek-v4-flash` that caused
+54% of KV disk writes (#34). Measure `--batched-session` first if long prompts are often re-read.
 
-Added 2026-09-13 as a `deepseek-v4.1-flash` llama-swap entry after downloading
-DeepSeek-V4.1-Flash-Q2.gguf (365.7 GB) into `~/git/ds4/gguf/`. Distinct model from
-deepseek-v4-flash above, not a quant variant of it -- see that entry's `--model` row.
-
-At ~3.7x deepseek-v4-flash's weight size (97.6 GB), it does not fit resident in the
-Mac's 128 GB unified memory, so it needs `--ssd-streaming` -- and, per ds4's own
-`docs/SSD_STREAMING.md`, options genuinely need to differ from deepseek-v4-flash's,
-which is exactly why the two are kept as separate, independently switchable llama-swap
-entries rather than variants of one.
-
-| Flag | Value | Why |
-|---|---|---|
-| `--ssd-streaming` | on | Required: 365.7 GB weights exceed the 128 GB unified memory ceiling, so most routed experts stream from SSD instead of staying resident. |
-| `--ssd-streaming-cache-experts` | (unset, automatic) | ds4's own docs/SSD_STREAMING.md: "Prefer the automatic budget for a first run." No measurement exists yet to justify a manual byte/slot budget. |
-| `--ctx` | `32768` | First-pass conservative value, following ds4's docs/SSD_STREAMING.md example for a large model on a 128 GB M5 Max (`--ssd-streaming --ctx 32768`). Not derived from a measurement -- raise only after real load/generation testing. |
-| `--kv-disk-dir` | `~/Library/Caches/ds4-server/kv-v4.1-flash` | Separate directory from deepseek-v4-flash's `kv` dir. ds4's docs/SERVER.md: the disk KV cache can reuse "compatible rendered-text prefixes" across quant variants by default. V4 Flash and V4.1 Flash are different models, not quant siblings of each other, so sharing a directory risks a wrong-model prefix hit. |
-| `--kv-disk-space-mb` | `8192` | Matches ds4's generic doc example; proportionally smaller than deepseek-v4-flash's 32768 given the 32768-token ctx here is roughly 1/12th of that entry's 393216. |
-| (no `--nothink`) | — | ds4's docs/SSD_STREAMING.md example for large models also shows `--nothink`, but that flag belongs to the `ds4` interactive CLI, not `ds4-server` (`./ds4-server --help` has no such flag). Thinking mode on this entry is controlled per-request instead -- see "Thinking control" below. |
-
-The `--ctx`, `--ssd-streaming-cache-experts` and `--kv-disk-space-mb` values above are a
-first pass pending real measurement, not derived sizing math -- update this section once
-load and generation tests exist.
-
-### Measured: prefill/gen throughput vs context (ds4-bench, 2026-09-14)
-
-Methodology: `ds4-bench --prompt-file speed-bench/promessi_sposi.txt --gen-tokens 64`, one
-continuous process per model. `--ctx-start 4096 --ctx-max 65536 --step-mul 2` sweeps five
-frontiers in a single run -- context accumulates and cache state carries over between
-frontiers, so each sweep row's prefill tps is the marginal throughput for only the newly
-added interval, not a from-scratch prefill of the full context. The 100000 row is a
-separate single-shot invocation (`--ctx-start 100000 --ctx-max 100000`) -- a cold prefill of
-the whole 100k prompt in one go, not a continuation of the sweep above it, so it is not
-directly comparable to the sweep's marginal numbers.
-
-| ctx (tokens) | deepseek-v4-flash prefill tps | deepseek-v4-flash gen tps | deepseek-v4.1-flash prefill tps | deepseek-v4.1-flash gen tps |
-|---|---|---|---|---|
-| 4096 | 383.68 | 32.04 | 222.01 | 13.83 |
-| 8192 | 353.72 | 31.26 | 201.60 | 14.89 |
-| 16384 | 322.86 | 28.92 | 309.95 | 15.50 |
-| 32768 | 267.92 | 28.44 | 395.04 | 15.05 |
-| 65536 | 240.95 | 24.09 | 469.54 | 14.48 |
-| 100000 (cold single-shot) | 204.88 | 20.83 | 549.21 | 14.26 |
-
-**deepseek-v4-flash (full residency, no SSD streaming) shows the expected decline**: marginal
-prefill tps falls monotonically as context grows (383.68 → 204.88, −47% from 4k to 100k) --
-attention cost grows with context, so each further token costs more to prefill. Gen tps
-declines more mildly (32.04 → 20.83, −35%).
-
-**deepseek-v4.1-flash (`--ssd-streaming`) does the opposite within this sweep**: marginal
-prefill tps *rises* with context (222.01 → 469.54 across 4k–65k, then 549.21 at the cold
-100k point) instead of falling. This is not a contradiction of the mechanism above -- it is
-the SSD-streaming expert cache warming up. ds4-bench's startup log shows the auto-sized cache
-holds only ~7,400-8,200 of the model's routed experts resident at once (a ~68.5 GiB dynamic
-cache against a 365.7 GB model); early in a cold run, prefill stalls on disk reads for
-experts not yet cached, and as more tokens are processed in the same process, more
-frequently-hit experts land in the cache, so later frontiers see fewer cold reads. Two
-effects run in opposite directions here -- attention cost rising with context (pushes tps
-down) and expert-cache warm-up (pushes tps up) -- and warm-up wins across this range.
-
-The cold single-shot 100k point (549.21 tps) being *higher* than the warmed 65k sweep point
-(469.54 tps) is the sharpest illustration: a fresh process prefilling 100k tokens straight
-through outran a process that had already warmed its cache through 65k tokens of accumulated
-context. Not root-caused -- plausibly a single large prefill gives the SSD-streaming
-prefetcher a longer, more predictable run to overlap disk reads with compute, versus the
-sweep's five separate smaller prefill calls each restarting the prefill-headroom reserve.
-Unlike v4-flash's clean monotonic decline, this tier's throughput depends on *how* the
-context was reached (cumulative small increments vs. one large cold prefill), not only on how
-large it is -- treat both v4.1-flash columns as first-pass, workload-shape-dependent numbers,
-not a settled curve.
-
-Gen tps for v4.1-flash barely moves across the whole range (13.83-15.50, no clear trend --
-likely run-to-run noise at these sizes), and sits at roughly half of deepseek-v4-flash's at
-the same points: SSD streaming pays a steady per-token cost fetching routed experts even
-during decode.
-
-This measurement does not change `--ctx`, `--ssd-streaming-cache-experts` or
-`--kv-disk-space-mb` -- the finding here is about throughput *shape*, not about the
-auto-computed cache budget being wrong. `--ctx 32768` remains untested as an actual serving
-ceiling; this ds4-bench run drove its own `--ctx-alloc` up to 100000+ internally to run the
-sweep, independent of the entry's configured `--ctx`.
+The older `deepseek-v4.1-flash` entry was retired on 2026-12-06. Its streaming benchmark is in
+[tuning/deepseek-v4.1-flash.md](tuning/deepseek-v4.1-flash.md).
 
 ## Memory budget (128 GB)
 
-Weights ~90.9 GB resident; KV grows lazily as a session fills (startup RSS ≈ weights only).
-
-| ctx | full-context KV | peak RSS | macOS headroom |
-|---|---|---|---|
-| 327680 | ~8.5 GB | ~99.4 GB | ~28.6 GB |
-| **393216** | ~10.2 GB | **~101.1 GB** | **~26.9 GB** |
-
-393216 fits comfortably as a dedicated server. `1M` ctx (~26 GB KV → ~117 GB peak) is too
-much — do not.
-
-The peak RSS figures above assume **one** resident KV session. With `--batched-session 2` a
-second resident session's KV can add on top, so the real headroom is smaller than the table
-says. The numbers are left unchanged until the actual RSS under N=2 is measured — update this
-section once that measurement exists rather than substituting an estimate.
+ds4-server plans 94.02 GiB at ctx 131072, of which 68.50 GiB is the expert cache; swap stayed at
+39 MB during the measurements. A larger `--ctx` has not been measured with streaming.
 
 ## Server flags (Laguna S 2.1 / mlx_lm.server)
 
@@ -611,10 +520,9 @@ Exact spill figures, tok/s and dates are in [history.md](history.md).
 
 `CLAUDE_CODE_AUTO_COMPACT_WINDOW` is one global value, so it is the *smallest* routed tier that
 sets it. That floor lives on this host, not the Mac: the opus tier reaches ~115k with APC on, and
-the fable tier runs `--ctx 393216`. The number is measured on both ends rather than inferred —
-llama.cpp preallocates the KV for `--ctx-size` at load, but on Windows the driver falls back to
-host RAM instead of failing, so a backend can start at a context it cannot actually serve. Only a
-real prompt of the target length tells the two apart.
+the fable tier runs `--ctx 131072`. The number is measured on both ends — llama.cpp preallocates
+the KV for `--ctx-size` at load, but on Windows the driver falls back to host RAM instead of
+failing, so only a real prompt of the target length shows whether a context can be served.
 
 | entry | 100k prefill | 100k decode | peak VRAM (of 16,303 MiB) | verdict |
 |---|---|---|---|---|
@@ -681,13 +589,11 @@ they were taken belong to [history.md](history.md) and are deliberately not repe
 ### Think Max (3 conditions, all required)
 
 1. Client sends `reasoning_effort=max` or `output_config.effort=max`
-2. Server `--ctx >= 393216` ✅ (this config)
+2. Server `--ctx >= 393216` — **not met**: this config runs 131072, so ds4 serves `max` as HIGH
 3. Thinking mode on (not `deepseek-chat` / `think:false`)
 
-Claude Code defaults to `xhigh` → HIGH, so **ctx alone does not give max** — the client must
-emit `effort=max`, and whether CC forwards that to a custom endpoint is unverified. Think Max
-= more reasoning = slower; a modest accuracy lever for hard planning only. For most work,
-HIGH + `--quality` is the better trade.
+Claude Code defaults to `xhigh` → HIGH, so normal use is unaffected. Think Max = more reasoning
+= slower; a modest accuracy lever for hard planning only.
 
 ## Client env vars (Claude Code)
 
@@ -695,8 +601,7 @@ HIGH + `--quality` is the better trade.
 |---|---|---|
 | `ANTHROPIC_BASE_URL` | `https://<mac-ip>:8443` | Route CC to the ccgw proxy (TLS). |
 | `ANTHROPIC_AUTH_TOKEN` | must match `CCGW_PROXY_AUTH_TOKEN` | The proxy now enforces auth; the token must match the proxy's secret. |
-| `CLAUDE_CODE_AUTO_COMPACT_WINDOW` | `393216` | Tell CC ds4's real ceiling (CC otherwise assumes the model's nominal 200K/1M window and never compacts in time). Keep in sync with `--ctx`. |
-| `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` | `75` | Compact at ~75% (~245K by CC's count). Absorbs the tokenizer mismatch — ds4/DeepSeek counts more tokens than CC/Claude for the same text, so CC must compact well before its own ceiling to keep ds4's count under 393216. |
+| `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` | `102400`, `75` | One window for every tier ([why 102400](#why-the-context-window-is-102400-and-why-the-floor-is-here)), compacting at 76,800 tokens by CC's count. CC otherwise assumes the model's nominal window and never compacts in time. The 75% also absorbs the tokenizer mismatch: ds4 counts more tokens than CC for the same text, and its count must stay under `--ctx`. |
 
 ### Per-tier thinking split without a router (optional)
 
@@ -769,11 +674,10 @@ of the child's environment entirely, rather than set to something that resolves 
 
 | Tier | Route | Backend |
 |---|---|---|
-| Fable | `deepseek-v4-flash` | ds4, Mac |
+| Fable | `deepseek-v4.1-flash-1214` | ds4, Mac |
 | Opus | `qwen3.8-flash-next-mixed-3_8bit` | `mlx_vlm.server`, Mac |
 | Sonnet | `qwen3.8-27b` | Qwen3.8-27B, Windows llama-swap |
-| Haiku | `qwen3.8-27b` | the same route as Sonnet |
-| Subagent | `qwen3.8-27b` | the same route again |
+| Haiku, Subagent | `qwen3.8-27b` | the same route as Sonnet |
 
 Haiku, Sonnet and the subagent route share one entry because the Windows `heavy` group is
 exclusive: a second Windows route would be swapped in and out against the tier running beside it.

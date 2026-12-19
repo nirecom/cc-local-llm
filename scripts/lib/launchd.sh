@@ -5,7 +5,7 @@ set -eu
 
 # Per-service lookup rather than a flat "com.nire.ds4-${1}" concatenation: the
 # gateway services carry the ccgw- prefix, while `server` keeps its ds4- label
-# because it really is the DeepSeek V4 Flash backend.
+# because it really is the DeepSeek backend.
 _ds4_plist_label() {
     case "$1" in
         proxy)      echo "com.nire.ccgw-proxy" ;;

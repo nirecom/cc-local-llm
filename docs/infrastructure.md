@@ -16,8 +16,8 @@ SSOT for hosts, network, ports, and paths. Other docs reference this — do not 
 |---|---|
 | Engine source | `antirez/ds4` cloned at `~/git/ds4` (public upstream; not owned) |
 | Server binary | `~/git/ds4/ds4-server` |
-| Model | `~/git/ds4/ds4flash.gguf` → DeepSeek V4 Flash, 2-bit imatrix quant (routed experts q2-q4), ~90.9 GB on disk |
-| Weights resident (`--warm-weights`) | ~90.9 GB RSS |
+| Model | `~/git/ds4/gguf/DeepSeek-V4.1-Flash-1214-IQ2_XXS-Q2_K-imatrix.gguf` → DeepSeek V4.1 Flash 1214, 2-bit imatrix quant, 365.7 GB on disk |
+| ds4 memory plan (`--ssd-streaming`) | ~94 GiB at ctx 131072 |
 | Laguna engine source | `mlx_lm.server` (Apple `mlx-lm`, must be installed from git `main` — Laguna architecture support is not yet in a PyPI release) |
 | Laguna model | `~/.lmstudio/models/poolside/Laguna-S-2.1-NVFP4-mlx` → Laguna S 2.1, 4-bit NVFP4 MLX quant (poolside official export) |
 | Laguna weights resident | ~72–90 GB RSS (depends on context length) |
@@ -56,7 +56,7 @@ SSOT for hosts, network, ports, and paths. Other docs reference this — do not 
 | Proxy TLS cert/key | `~/.config/ccgw-proxy/cert.pem` / `key.pem` (mkcert-generated) |
 | Client launcher (POSIX) | `~/git/cc-local-llm/scripts/code-ccgw.sh` (macOS/Linux counterpart of `code-ccgw.ps1`) |
 | Client VS Code profile | `~/Library/Application Support/vscode-ccgw` (macOS), `${XDG_DATA_HOME:-~/.local/share}/vscode-ccgw` (Linux) |
-| KV disk cache | `~/Library/Caches/ds4-server/kv` (persistent, Time Machine-excluded by macOS default) |
+| KV disk cache | `~/Library/Caches/ds4-server/kv-v4.1-flash-1214` (persistent, Time Machine-excluded by macOS default) |
 | Laguna model directory | `~/.lmstudio/models/poolside/Laguna-S-2.1-NVFP4-mlx` |
 
 ## Paths (Windows)

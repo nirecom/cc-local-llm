@@ -104,13 +104,12 @@ curl -sk https://127.0.0.1:8445/health/
 
 ### Verify routing
 
-Send a test request per tier through the **Anthropic /v1/messages** endpoint (the format Claude
-Code sends), which also exercises the Anthropic-to-OpenAI conversion. Three requests cover four
-tiers: haiku and sonnet share one routing key, so the first line exercises both.
+Send one request per route through the **Anthropic /v1/messages** endpoint, the format Claude Code
+sends. Haiku and sonnet share one routing key, so the first line exercises both.
 
 ```sh
 curl -sk -X POST https://127.0.0.1:8445/v1/messages -H 'Content-Type: application/json' -H "x-api-key: $LITELLM_MASTER_KEY" -H 'anthropic-version: 2023-06-01' -d '{"model":"qwen3.8-27b","max_tokens":100,"messages":[{"role":"user","content":"hi"}]}'
-curl -sk -X POST https://127.0.0.1:8445/v1/messages -H 'Content-Type: application/json' -H "x-api-key: $LITELLM_MASTER_KEY" -H 'anthropic-version: 2023-06-01' -d '{"model":"deepseek-v4-flash","max_tokens":100,"messages":[{"role":"user","content":"hi"}]}'
+curl -sk -X POST https://127.0.0.1:8445/v1/messages -H 'Content-Type: application/json' -H "x-api-key: $LITELLM_MASTER_KEY" -H 'anthropic-version: 2023-06-01' -d '{"model":"deepseek-v4.1-flash-1214","max_tokens":100,"messages":[{"role":"user","content":"hi"}]}'
 curl -sk -X POST https://127.0.0.1:8445/v1/messages -H 'Content-Type: application/json' -H "x-api-key: $LITELLM_MASTER_KEY" -H 'anthropic-version: 2023-06-01' -d '{"model":"laguna-s-2.1","max_tokens":100,"messages":[{"role":"user","content":"hi"}]}'
 ```
 
@@ -212,11 +211,10 @@ and guides you to use `serverctl uninstall llama-swap` instead.
 
 For debugging ds4-server in isolation, outside llama-swap's management:
 ```sh
-mkdir -p ~/Library/Caches/ds4-server/kv     # first time only
+mkdir -p ~/Library/Caches/ds4-server/kv-v4.1-flash-1214     # first time only
 ~/git/cc-local-llm/scripts/ds4-server.sh
 ```
-`caffeinate` is baked into the script and exits with the server; no separate step. Do not run
-this alongside llama-swap — both would try to manage the same process.
+`caffeinate` is baked into the script. Do not run this while llama-swap has a model loaded.
 
 ## Unified control (Mac)
 
@@ -544,17 +542,15 @@ curl -s http://127.0.0.1:18080/v1/messages \
   -H "anthropic-version: 2023-06-01" \
   -d '{"model":"laguna-s-2.1","max_tokens":100,"messages":[{"role":"user","content":"hi"}]}'
 ```
-Then confirm exclusivity: sending a `deepseek-v4-flash` request next should make llama-swap kill
-the Laguna process and cold-start ds4-server in its place — `pgrep -fl mlx_lm.server` should
-show nothing once ds4-server is back up.
+Then confirm exclusivity: a `deepseek-v4.1-flash-1214` request should make llama-swap kill Laguna
+and cold-start ds4-server; `pgrep -fl mlx_lm.server` should then show nothing.
 
 ## Monitoring (Mac)
 
 | Check | Command |
 |---|---|
 | Sleep events (should be none while serving) | `pmset -g log \| grep -i "entering sleep"` |
-| KV cache size | `du -sh ~/Library/Caches/ds4-server/kv` |
-| Memory pressure / swap | `sysctl vm.swapusage` |
+| KV cache size, swap | `du -sh ~/Library/Caches/ds4-server/kv-v4.1-flash-1214`, `sysctl vm.swapusage` |
 | Thinking on/off per request | grep the server log for `THINKING` in the `chat ...` lines |
 | Process alive / one instance | `pgrep -fl ds4-server` |
 | KV cache report (long-prefill counts, cache-miss prefix distribution, per-reason write volume) | `~/git/cc-local-llm/scripts/kvcache-report.sh` |
@@ -586,8 +582,6 @@ diff /tmp/before.txt /tmp/after.txt
 
 ## Enable Think Max (accuracy option)
 
-All three required (see [tuning.md](tuning.md#think-max-3-conditions-all-required)):
-1. `--ctx >= 393216` ✅ (current config)
-2. Thinking on (model resolves to `deepseek-reasoner` or default, not `deepseek-chat`)
-3. **Client sends `effort=max`** — CC defaults to `xhigh`→HIGH, so this is the missing piece;
-   verify CC can be set to max and forwards it before expecting Think Max.
+Not available with the current config: it needs `--ctx >= 393216`, and the fable entry runs 131072.
+That size has not been measured with `--ssd-streaming`. All conditions:
+[tuning.md](tuning.md#think-max-3-conditions-all-required).

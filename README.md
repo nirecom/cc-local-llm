@@ -1,6 +1,6 @@
 # cc-local-llm (nirecom/cc-local-llm)
 
-Running **DeepSeek V4 Flash** (via [`antirez/ds4`](https://github.com/antirez/ds4)) and
+Running **DeepSeek V4.1 Flash** (via [`antirez/ds4`](https://github.com/antirez/ds4)) and
 **Laguna S 2.1** (via `mlx_lm.server`, 4-bit NVFP4 MLX) as self-hosted **Claude Code
 backends**, plus smaller local models (Devstral, Qwen3-Coder) for lighter tiers.
 
@@ -104,14 +104,14 @@ See [docs/ops.md](docs/ops.md#client-macos--linux).
 
 | Side | Setting | Value |
 |---|---|---|
-| Server | `--ctx` | `393216` |
-| Server | `--quality` | on |
-| Server | `--kv-disk-dir` | `~/Library/Caches/ds4-server/kv` |
+| Server | `--ctx` | `131072` |
+| Server | `--ssd-streaming` | on |
+| Server | `--kv-disk-dir` | `~/Library/Caches/ds4-server/kv-v4.1-flash-1214` |
 | Mac llama-swap | listen | `127.0.0.1:18080` |
 | Proxy | listen | `0.0.0.0:8443` (TLS) |
 | LiteLLM gateway | listen | `0.0.0.0:8445` (TLS) |
 | Client | `LITELLM_ANTHROPIC_BASE_URL` | `https://<mac-lan-ip>:8445` |
-| Client | `CLAUDE_CODE_AUTO_COMPACT_WINDOW` | `393216` |
+| Client | `CLAUDE_CODE_AUTO_COMPACT_WINDOW` | `102400` |
 | Client | `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` | `75` |
 
 See [docs/tuning.md](docs/tuning.md) for the full reference, [docs/infrastructure.md](docs/infrastructure.md)

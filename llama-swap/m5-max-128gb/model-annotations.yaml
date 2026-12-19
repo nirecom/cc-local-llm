@@ -10,16 +10,16 @@
 # request is the same class of failure, so the wrap now applies to every
 # entry, not just the one it was first caught on.
 
-deepseek-v4-flash:
+deepseek-v4.1-flash-1214:
   role: fable-tier (Claude Code LiteLLM)
   used_by:
-    - cc-local-llm (LiteLLM fable tier, model name deepseek-v4-flash)
-  notes: "ds4-server (antirez/ds4, not MLX), explicit --model pin (gguf/DeepSeek-V4-Flash-...gguf), ctx 393216, --quality, 32GB KV disk cache, --batched-session 2, ~90.9GB resident, checkEndpoint /v1/models"
-  decision: "cmd wrapped in sh -c to pin the cwd: ds4-server resolves its model file and metal/ relative to cwd and aborts before binding under llama-swap's own cwd. --model added 2026-09-13: was previously unset (defaulting to ds4-server's mutable ds4flash.gguf symlink in ~/git/ds4), which download_model.sh repoints to whatever was last downloaded -- downloading DeepSeek-V4.1-Flash-Q2 that day repointed it away from this entry's intended weights."
+    - cc-local-llm (LiteLLM fable tier, model name deepseek-v4.1-flash-1214)
+  notes: "ds4-server (antirez/ds4, not MLX), explicit --model pin (gguf/DeepSeek-V4.1-Flash-1214-IQ2_XXS-Q2_K-imatrix.gguf, 365.7GB), --ssd-streaming, ctx 131072, 8GB KV disk cache in its own kv-v4.1-flash-1214, one session, no --quality, no DSpark, 94 GiB memory plan, checkEndpoint /v1/models"
+  decision: "Replaced deepseek-v4-flash on the fable tier 2026-12-19. First token on a cold 78k-token prompt 116s against 376s, generation 10-23% slower, coding tasks a tie. Flags are the ones measured; --quality and --batched-session were never measured with streaming. ctx 131072 is below ds4's 393216 gate, so effort=max runs as HIGH. cmd wrapped in sh -c to pin the cwd, and --model pinned because download_model.sh repoints the default symlink. Measurements: docs/tuning/deepseek-v4.1-flash-1214.md"
 
 deepseek-v4.1-flash:
   role: retired -- removed 2026-12-06, weights deleted from disk
-  retained: "Consulted before adding any model that only fits this Mac under ds4-server --ssd-streaming -- its ds4-bench sweep (docs/tuning.md) is the measured cost of streaming here: gen ~14 tok/s, about half of the resident deepseek-v4-flash. Also before adding another distinct ds4 model: it is why each gets its own --kv-disk-dir."
+  retained: "Consulted before adding any model that only fits this Mac under ds4-server --ssd-streaming -- its ds4-bench sweep (docs/tuning/deepseek-v4.1-flash.md) is the measured cost of streaming here: gen ~14 tok/s, about half of the then-resident deepseek-v4-flash. Also before adding another distinct ds4 model: it is why each gets its own --kv-disk-dir."
   notes: "ds4-server, distinct model from deepseek-v4-flash (not a quant variant), gguf/DeepSeek-V4.1-Flash-Q2.gguf, 365.7GB weights, --ssd-streaming, ctx 32768, --kv-disk-dir kv-v4.1-flash. Never routed to a LiteLLM tier"
   decision: "Separate --kv-disk-dir from deepseek-v4-flash because ds4-server's disk KV cache can reuse rendered-text prefixes across quant variants by default, and these are different models, not quant siblings. Removed because it was never routed and its 341GB on disk was the largest single reclaim"
 
