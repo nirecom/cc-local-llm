@@ -1,0 +1,12 @@
+The package `ledger/` in this directory has bugs. Users report:
+
+1. Splitting an amount sometimes loses or invents a cent, and refunds (negative amounts) split differently from
+   the matching charge.
+2. After a failed transaction, some changes made inside it are still there. It also happens with nested
+   transactions.
+3. Paging through the entries sometimes skips entries or never ends, mostly for busy accounts.
+4. Monthly totals put some entries in the wrong month for accounts outside UTC.
+5. Balances are sometimes out of date right after a change.
+
+Find the root cause of each and fix it. The docstrings describe the intended behaviour and are correct. Keep the
+public API. The existing tests in test_ledger.py pass today and must still pass. Verify your fixes before you finish.

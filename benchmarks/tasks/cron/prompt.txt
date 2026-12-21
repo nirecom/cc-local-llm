@@ -1,0 +1,20 @@
+Create cron.py with a function next_run(expr: str, after: datetime.datetime) -> datetime.datetime | None.
+
+It returns the first minute strictly later than `after` that matches the cron expression (seconds and microseconds
+are zero), or None if the expression can never match. `after` is naive; ignore time zones.
+
+Five whitespace-separated fields: minute 0-59, hour 0-23, day of month 1-31, month 1-12 or JAN-DEC, day of week
+0-7 or SUN-SAT (0 and 7 are both Sunday). Names are case-insensitive and may be used in ranges.
+Each field is a comma-separated list of: *, n, a-b, */s, a-b/s, or n/s (meaning from n to the field's maximum,
+step s). Day-of-week ranges may end in 7, e.g. 5-7 is Friday to Sunday.
+
+Day matching: if both day fields are restricted, a day matches when EITHER matches. If only one is restricted,
+only that one counts. A field is unrestricted when it starts with *, so */2 is unrestricted for this rule, and
+its step must then still be satisfied together with the other field (both must match).
+
+Also support @hourly, @daily, @weekly (Sunday 00:00), @monthly and @yearly.
+Raise ValueError for anything invalid: wrong field count, out-of-range values, reversed ranges, step 0, empty list
+items, unknown names. Every call must finish in under a second, including for expressions that never match and for
+29 February across a century year (2100 is not a leap year).
+
+Use only the standard library. Test your work before you finish.

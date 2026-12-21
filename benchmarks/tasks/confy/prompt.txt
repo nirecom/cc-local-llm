@@ -1,0 +1,11 @@
+The package `confy/` in this directory has bugs. Users report:
+
+1. Some values arrive cut off, with the wrong type, or with the wrong characters, mostly quoted ones and lists.
+2. Repeating a section loses settings, and mistakes in a file go unnoticed.
+3. Merging changes the configurations passed in, and removed settings show up as None.
+4. References give the wrong text or type, ignore values such as 0 or false, or never finish.
+5. Environment variables set the wrong setting or have the wrong type.
+6. A reference does not see a value that a later layer or the environment overrides.
+
+Find the root cause of each and fix it. The docstrings describe the intended behaviour and are correct. Keep the
+public API. The existing tests in test_confy.py pass today and must still pass. Verify your fixes before you finish.

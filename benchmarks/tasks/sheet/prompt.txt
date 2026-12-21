@@ -1,0 +1,24 @@
+Create sheet.py with a class Sheet implementing a small spreadsheet.
+
+API: Sheet().set(cell, value) and Sheet().get(cell). Cells are named like A1 or AB12, case-insensitive.
+A value is a number, a string, or None (clears the cell). A string starting with "=" is a formula; any other
+string is plain text. get() of an empty cell returns None. get() always reflects the latest values.
+
+Formulas:
+- number literals, "text" literals, cell references, parentheses
+- operators, loosest to tightest: comparisons (= <> < <= > >=, returning True/False); & (text concatenation);
+  + and -; * and /; unary minus; ^ (power, right-associative). So -2^2 is -4 and 2^3^2 is 512.
+  2^-1 is also valid and is 0.5.
+- functions SUM, MIN, MAX, COUNT, AVERAGE taking any mix of expressions and ranges like A1:B3;
+  IF(cond, a, b), which evaluates only the branch it takes. Function names are case-insensitive.
+- an empty cell counts as 0 in arithmetic and as "" with &. Within a range, the functions above ignore empty
+  cells and text. COUNT counts numbers. MIN, MAX and SUM of no numbers are 0; AVERAGE of no numbers is #DIV/0!.
+- & formats whole numbers without a decimal point: =1&2 is "12" and =(4/2)&"x" is "2x".
+
+Errors are returned from get() as strings: "#DIV/0!", "#VALUE!" (arithmetic on text, or a formula that does not
+parse), "#NAME?" (unknown function), "#CYCLE!" (the cell takes part in or depends on a circular reference).
+Errors propagate through operators and functions, including from cells in a range. If both operands are errors,
+the left one wins. Breaking a cycle by changing a cell makes the cells work again.
+A chain of 5000 cells, each referring to the previous one, must evaluate correctly.
+
+Use only the standard library. Do not use eval or exec. Test your work before you finish.

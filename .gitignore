@@ -22,4 +22,7 @@ __pycache__/
 config.yaml.bak*
 certs/
 
+# Run directories of the benchmark harness (model-written code, transcripts)
+benchmarks/work/
+
 .migration-state.json

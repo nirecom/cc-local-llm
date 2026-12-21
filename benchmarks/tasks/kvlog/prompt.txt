@@ -1,0 +1,13 @@
+The package `kvlog/` in this directory has bugs. Users report:
+
+1. After a crash in the middle of a write, the store opens, but everything written after that is gone the next time.
+2. Some stores cannot be opened any more, mostly those with keys that are not plain English.
+3. Damaged files are sometimes read without any error and give wrong data.
+4. Keys expire too late, too early, or never, mostly after reopening or compacting.
+5. Changes made after compacting are lost.
+6. Some reads give wrong results: values that exist are reported as missing, and expired keys are still listed.
+7. A batch that fails is partly applied, and a snapshot changes later.
+
+Find the root cause of each and fix it. The docstrings describe the intended behaviour and are correct. Keep the
+public API. The file format may change; files written before your fix do not need to be readable. The existing tests
+in test_kvlog.py pass today and must still pass. Verify your fixes before you finish.

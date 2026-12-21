@@ -1,0 +1,13 @@
+The package `taskq/` in this directory has bugs. Users report:
+
+1. The order from topo_order is not the documented one, some names are missing from it, and the cycle it reports
+   contains jobs that are not on the cycle.
+2. An urgent job sometimes waits behind jobs that are less important.
+3. Jobs whose worker crashes are retried forever, and retries do not wait as long as documented.
+4. Sometimes a worker that was too slow settles a job that another worker is running.
+5. The same job is sometimes queued twice.
+6. next_ready_at sometimes says that nothing is coming although a job will come back.
+7. percentile crashes or is off by one, and it changes the caller's data.
+
+Find the root cause of each and fix it. The docstrings describe the intended behaviour and are correct. Keep the
+public API. The existing tests in test_taskq.py pass today and must still pass. Verify your fixes before you finish.

@@ -1,0 +1,14 @@
+Create jsonpatch.py implementing RFC 6902 (JSON Patch) and RFC 6901 (JSON Pointer).
+
+apply_patch(doc, patch) returns the patched document. `doc` is any JSON value as Python objects and `patch` is a
+list of operation dicts (add, remove, replace, move, copy, test). It must never modify `doc` or `patch`, and the
+result must share no mutable objects with them. Raise jsonpatch.PatchError for every failure: malformed operations,
+missing targets, failed tests, invalid pointers. Follow the RFCs exactly, including array index syntax, "-",
+escaping, the whole-document pointer, unknown extra members, moving a value into its own child, and JSON equality
+for `test` (1 equals 1.0, but true does not equal 1, at any depth).
+
+Also write diff(a, b), which returns a patch such that apply_patch(a, diff(a, b)) is JSON-equal to b, for any JSON
+values. diff of equal documents is []. Appending one element to a 100-element array, or removing the first element
+of a 100-element array, must give a patch of exactly one operation.
+
+Use only the standard library. Test your work before you finish.

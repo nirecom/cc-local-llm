@@ -2,7 +2,8 @@
 
 Measured 2026-12-19 against the opus tier's Qwen3.8-Flash-Next (#100), with three more bug-repair
 tasks on 2026-12-21. The summary across generations is in
-[tuning.md](../tuning.md#qwen-generations-on-this-mac).
+[tuning.md](../tuning.md#qwen-generations-on-this-mac). The probes and coding tasks behind every
+number here are in [benchmarks/](../../benchmarks/README.md), which says how to run them again.
 
 | | Qwen4-35B-A3B | Qwen3.8-Flash-Next |
 |---|---|---|

@@ -16,3 +16,5 @@ dev = [
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 pythonpath = ["."]
+# benchmarks/tasks/*/start holds deliberately buggy packages with their own failing tests.
+testpaths = ["tests"]
