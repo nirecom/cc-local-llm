@@ -139,3 +139,13 @@ models:
     ttl: 0
     useModelName: ${env.HOME}/.lmstudio/models/nirecom/Qwen3.8-Flash-Next-mixed-3_8bit
     concurrencyLimit: 1
+  qwen4-35b-a3b-8bit:
+    cmd: >-
+      caffeinate -ism mlx_vlm.server --host 127.0.0.1 --port ${PORT}
+      --model ${env.HOME}/.lmstudio/models/lmstudio-community/Qwen4-35B-A3B-MLX-8bit
+      --prefill-step-size 1024
+      --max-num-seqs 1
+    proxy: http://127.0.0.1:${PORT}
+    ttl: 0
+    useModelName: ${env.HOME}/.lmstudio/models/lmstudio-community/Qwen4-35B-A3B-MLX-8bit
+    concurrencyLimit: 1

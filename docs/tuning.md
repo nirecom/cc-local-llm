@@ -9,12 +9,36 @@ one layer has its own page, and a new generation gets a new page:
 
 | Page | Covers |
 |---|---|
+| [tuning/qwen4.md](tuning/qwen4.md) | Qwen4-35B-A3B against Flash-Next: speed, coding tasks, reasoning effort |
 | [tuning/qwen3.8.md](tuning/qwen3.8.md) | Qwen3.8-27B and Flash-Next on the Mac: MTP, memory vs context, prefix caching, quantization recipe |
 | [tuning/qwen3.8-llama-cpp.md](tuning/qwen3.8-llama-cpp.md) | Flash-Next under llama.cpp against MLX, with IFEval |
 | [tuning/deepseek-v4.1-flash-1214.md](tuning/deepseek-v4.1-flash-1214.md) | The fable tier's evaluation |
 | [tuning/deepseek-v4.1-flash.md](tuning/deepseek-v4.1-flash.md) | Its retired predecessor: the measured cost of SSD streaming |
 | [tuning/windows-host.md](tuning/windows-host.md) | Windows host placement, and why the context window is 102400 |
 | [tuning/env-vars.md](tuning/env-vars.md) | Client, proxy and LiteLLM environment variables |
+
+## Qwen generations on this Mac
+
+| | Qwen3.8-27B 8bit | Qwen3.8-Flash-Next 3/8-bit | Qwen4-35B-A3B 8bit |
+|---|---|---|---|
+| Released | — | 2026-08-24 | 2026-12-03 |
+| Prefill, tok/s | 183 * | 722 | **1615** |
+| Decode, tok/s | 17.9 * | 25.7 | **39.5** |
+| Peak memory | 29.8 GB * | 97.7 GB | 65.2 GB |
+| Coding: bug repair, 4 tasks | not run | **291 of 298** | 249 of 298 |
+| Coding: new module from a specification, 3 tasks | not run | 118 of 200 | **199 of 200** |
+
+Flash-Next and Qwen4 were measured side by side on an 87k-token prompt. The figures marked * come
+from an older run with a 27-token prompt, so they are for reference only. With its MTP drafter the
+27B decodes at 36.6 tok/s.
+
+The coding rows count hidden tests passed over two runs, Flash-Next at effort `xhigh` and Qwen4 at
+`high`. Every Flash-Next run used up the 20-minute limit; most Qwen4 runs finished earlier. 32 of
+the 49 bug-repair tests Qwen4 missed come from one run that stopped without changing anything.
+Method and caveats: [tuning/qwen4.md](tuning/qwen4.md).
+
+**The opus tier stays on Flash-Next** (2026-12-21), because the tier mostly repairs existing code.
+Qwen4 stays configured but unrouted.
 
 ## Server flags (ds4-server)
 

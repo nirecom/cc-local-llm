@@ -30,9 +30,8 @@ laguna-s-2.1:
   decision: "2026-08-16: prompt-cache and concurrencyLimit sizing derived in docs/tuning.md. useModelName is required because mlx_lm.server resolves any body model other than default_model as an HF repo path and 401s"
 
 qwen3.8-27b-8bit:
-  role: opus-tier (Claude Code LiteLLM)
-  used_by:
-    - cc-local-llm (LiteLLM opus tier, model name qwen3.8-27b-8bit)
+  role: opus-tier candidate (dense, no MTP)
+  used_by: []
   notes: "mlx_vlm.server, dense 28B, 29.8GB, ctx 262144, --max-num-seqs 3, concurrencyLimit 3, useModelName mirrors the --model path (opposite of the mlx_lm.server convention)"
   decision: "Non-MTP side of the MTP A/B: measured 17.9 tok/s decode, 183 tok/s prefill. Kept on the same server as the MTP entry so the comparison is controlled"
 
@@ -54,6 +53,12 @@ qwen3.8-flash-next-mixed-3_8bit-mtp:
   used_by: []
   notes: "qwen3.8-flash-next-mixed-3_8bit plus --draft-model Qwen3.8-Flash-Next-MTP-mixed-3_8bit --draft-kind mtp, 2.6GB drafter, plus APC_ENABLED=1 APC_EXACT_CACHE_ENTRIES=1 MLX_VLM_TOKEN_QUEUE_TIMEOUT=3600. Peaks below were measured on the uniform build's drafter (1.3GB) and shift up by the weight and drafter differences"
   decision: "The drafter was not downloaded -- convert --mtp extracted the mtp.* tensors from the source checkpoint. --max-num-seqs 1 because mlx-vlm's qwen4_exp README says the QSA cache path is not yet wired into continuous batching. The drafter costs 1.6GB against the 6.1GB --prefill-step-size 1024 frees, so the two compose: measured to 155049 ctx (105.6GB), intercept 92.4GB, 85.3 KB per token, hard ceiling ~270k. Above ~155k the binding limit is time, not memory: a 200k prompt exceeds the 600s MLX_VLM_TOKEN_QUEUE_TIMEOUT default in prefill, so the entry raises it to 3600 and 206819 tokens then complete at 288.6 tok/s, 717s, peak 109.7GB -- with APC off, since its second KV copy puts 200k at 126.5GB. Acceptance is task-dependent (87% at 36k on a realistic prompt, 97% at 103k on consecutive-name listing); plan against the former. APC is on here and nowhere else: a continuation turn over a 96140-token prompt drops from 145.1s to 1.3s, at the cost of a second copy of the KV (84 KB per token), which halves the reachable context to ~135k hard / ~115k on a 112GB budget -- a 134425-token continuation dies of Metal OOM mid-request. One entry, not two: the full-length snapshot is the one a continuation matches. Not for a routed tier until the ~115k bound is enforced upstream, because over-long prompts now fail with HTTP 500 instead of merely being slow"
+
+qwen4-35b-a3b-8bit:
+  role: opus-tier candidate, not adopted (faster and smaller, weaker at bug repair)
+  used_by: []
+  notes: "mlx_vlm.server, lmstudio-community/Qwen4-35B-A3B-MLX-8bit, MoE 35B total / 3B active plus 20B n-gram embedding, uniform 8bit/group-64, ~60GB on disk, ctx 1048576 native, --prefill-step-size 1024, --max-num-seqs 1, concurrencyLimit 1, APC off, no MTP"
+  decision: "Not routed: on 2026-12-21 the opus tier stayed on qwen3.8-flash-next-mixed-3_8bit, because that tier mostly repairs existing code. Added 2026-12-19 for an A/B against it (#100). At an 87k-token prompt: prefill 1615 tok/s against 722, decode 39.5 against 25.7, peak 65.2GB against 97.7GB. Coding, hidden tests passed at effort high against Flash-Next at xhigh: 199 of 200 against 118 when writing a module from a specification, but 249 of 298 against 291 when repairing bugs; 32 of those 49 misses are one run that stopped mid-reasoning without changing anything. At xhigh, Claude Code's default, it reasons until the output limit and passed 34 of 250 on the first four tasks. Measurements: docs/tuning/qwen4.md. --prefill-step-size and --max-num-seqs are carried over from that entry, because mlx-vlm's qwen4_moe reuses the qwen4_exp language model. The chat template raises on any reasoning_effort outside xhigh/high/low/off, so medium and max, and xhigh for the reason above, need a mapping in proxy/normalize.py before a tier is routed here"
 
 qwen3.8-flash-next-3bit:
   role: retired -- uniform 3bit/group-32 build, replaced 2026-09-03
