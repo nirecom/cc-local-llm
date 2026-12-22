@@ -329,13 +329,29 @@ The installer is the source of truth for the exact commands, so they are not res
 installs mkcert, NSSM and Caddy, issues the certificate, renders the Caddyfile from
 [install/win/Caddyfile.template](../install/win/Caddyfile.template), and registers and starts
 both services. The three prerequisites it assumes rather than installs — the `llama-swap.exe`
-binary in the runtime directory, a CUDA-built llama.cpp plus the `.gguf` weights the config
+binary in the runtime directory, the official CUDA prebuilt of llama.cpp plus the `.gguf` weights the config
 names, and the Mac's *full* mkcert CA directory (`rootCA.pem` **and** `rootCA-key.pem`) copied
 here with `$env:CAROOT` pointed at it — are listed under **Windows (server)** in
 [README.md](../README.md#quick-start). A trust-store import of `rootCA.pem` alone does not cover
 that last one: mkcert signs the leaf with the CA private key, so without `rootCA-key.pem` it
 issues from a *different*, locally generated CA and the gateway rejects the result. Every path is
 in [infrastructure.md](infrastructure.md#paths-windows).
+
+**Updating llama.cpp:** download `llama-<release>-bin-win-cuda-<cuda>-x64.zip` and the matching
+`cudart-llama-bin-win-cuda-<cuda>-x64.zip` from the llama.cpp releases page and unpack both into a
+new release directory ([infrastructure.md](infrastructure.md#paths-windows)). The CUDA Toolkit is
+not needed. Start every `config.yaml` entry with the new `llama-server.exe` before switching: a
+release can drop a flag, and the entry then fails to start. Then change the paths in
+`config.yaml`, which llama-swap reads in place. Keep the previous directory until the new release
+has served every entry; restoring the old paths and flags is the rollback.
+
+**Tuning the MoE cache:** `moe-cache-tune.py` starts `llama-server` itself, so stop using the
+local tiers while it runs. It picks `--moe-cache-mib` and `--moe-cache-cpu-share` only; every other
+flag stays as given. Pass `--out`, because the default writes into the current directory:
+
+```powershell
+python C:\LLM\moe-cache-tune\moe-cache-tune.py --out C:\LLM\moe-cache-tune\<model> -- <llama-server command>
+```
 
 **Reissuing the certificate after this host's LAN IP changes:** the SAN list is fixed when the
 certificate is issued, and [install/win/certs.ps1](../install/win/certs.ps1) leaves an existing

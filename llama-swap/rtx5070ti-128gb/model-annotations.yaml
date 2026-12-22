@@ -8,7 +8,7 @@
 gpt-oss-120b-MXFP4:
   role: general
   used_by: []
-  notes: "largest model, ctx 8192, KV cache Q8"
+  notes: "largest model, ctx 8192, KV cache Q8, --load-mode none (replaces --no-mmap, which llama.cpp b13572 rejects)"
 
 gpt-oss-20b-MXFP4:
   role: general

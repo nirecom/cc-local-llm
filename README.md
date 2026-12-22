@@ -69,7 +69,8 @@ starts the two NSSM services `llama-swap` and `llama-swap-caddy`.
 
 Three things it assumes are already in place and does **not** install:
 - `llama-swap.exe` in the runtime directory — an upstream-distributed binary, placed by hand
-- a CUDA-built llama.cpp, plus the `.gguf` weights that `llama-swap/rtx5070ti-128gb/config.yaml` names
+- the official CUDA prebuilt of llama.cpp ([how to place it](docs/ops.md#server-windows)), plus the
+  `.gguf` weights that `llama-swap/rtx5070ti-128gb/config.yaml` names
 - the Mac's **full** mkcert CA directory — `rootCA.pem` *and* `rootCA-key.pem` — copied here with
   `$env:CAROOT` pointed at it. Importing `rootCA.pem` into the Windows trust store is not enough:
   mkcert needs the private key to issue a leaf signed by the same CA the gateway already trusts.

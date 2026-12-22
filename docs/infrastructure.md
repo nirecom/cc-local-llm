@@ -66,7 +66,9 @@ SSOT for hosts, network, ports, and paths. Other docs reference this — do not 
 | Client launcher | `C:\LLM\cc-local-llm\scripts\code-ccgw.ps1` |
 | Client root CA (gateway trust) | `<mkcert -CAROOT>\rootCA.pem` (the Mac's CA, imported here; `CCGW_CA_CERT`) |
 | llama-swap config | `C:\LLM\cc-local-llm\llama-swap\rtx5070ti-128gb\config.yaml` — a checked-out file, read in place <!-- synced-from: install.ps1 --> |
-| llama-swap runtime (exe + NSSM logs) | `C:\LLM\llama-swap\` — deliberately not under git: `llama-swap.exe` is an upstream-distributed binary, not a llama.cpp build artifact, so it is not under `C:\LLM\llama.cpp\build\bin\Release\` either <!-- synced-from: install.ps1 --> |
+| llama-swap runtime (exe + NSSM logs) | `C:\LLM\llama-swap\` — deliberately not under git: `llama-swap.exe` is an upstream-distributed binary, and a separate project from llama.cpp, so it is not in the llama.cpp directory below either <!-- synced-from: install.ps1 --> |
+| llama.cpp | `C:\LLM\llama.cpp-<release>\bin\` — the official CUDA prebuilt, one directory per release; the llama-swap config names the release in use |
+| MoE cache tuner | `C:\LLM\moe-cache-tune\moe-cache-tune.py` — a single file, `scripts/moe-cache-tune.py` from the llama.cpp tag in use |
 | llama-swap TLS cert/key | `C:\LLM\certs\llama-swap\cert.pem` / `key.pem` — mkcert-issued; the SAN list must carry this host's LAN IPv4 <!-- synced-from: install.ps1 --> |
 | Caddyfile (generated) | `C:\LLM\llama-swap\Caddyfile`, rendered by the installer from `install/win/Caddyfile.template` in this repo <!-- synced-from: install.ps1 --> |
 | NSSM services | `llama-swap` / `llama-swap-caddy` |

@@ -3,16 +3,16 @@ logLevel: info
 models:
   gpt-oss-120b-MXFP4:
     cmd: |-
-      C:\LLM\llama.cpp\build\bin\Release\llama-server.exe
+      C:\LLM\llama.cpp-b13572\bin\llama-server.exe
         --host 127.0.0.1 --port ${PORT}
         --model C:\LLM\models\lmstudio-community\gpt-oss-120b-GGUF\gpt-oss-120b-MXFP4-00001-of-00002.gguf
         --cache-type-k q8_0 --cache-type-v q8_0 --ctx-size 8192 --flash-attn on --jinja --n-cpu-moe 29
-        --no-mmap --parallel 1 --prio 2 -b 5728 -ngl 58 -t 20 -ub 3923
+        --load-mode none --parallel 1 --prio 2 -b 5728 -ngl 58 -t 20 -ub 3923
     proxy: http://127.0.0.1:${PORT}
     ttl: 900
   Qwen2.5-7B-Instruct-Q4_K_M:
     cmd: |-
-      C:\LLM\llama.cpp\build\bin\Release\llama-server.exe
+      C:\LLM\llama.cpp-b13572\bin\llama-server.exe
         --host 127.0.0.1 --port ${PORT}
         --model C:\LLM\models\lmstudio-community\Qwen2.5-7B-Instruct-GGUF\Qwen2.5-7B-Instruct-Q4_K_M.gguf
         --ctx-size 16384 --flash-attn on --override-tensor "blk\.\d+\.ffn_.*_exps\.=CPU" --parallel 4
@@ -21,7 +21,7 @@ models:
     ttl: 600
   Lumimaid-v0.2-12B.q4_k_m:
     cmd: |-
-      C:\LLM\llama.cpp\build\bin\Release\llama-server.exe
+      C:\LLM\llama.cpp-b13572\bin\llama-server.exe
         --host 127.0.0.1 --port ${PORT}
         --model C:\LLM\models\NeverSleep\Lumimaid-v0.2-12B-GGUF\Lumimaid-v0.2-12B.q4_k_m.gguf
         --flash-attn on --override-tensor "blk\.(6|7|8|9|[1-9][0-9]+)\.ffn_.*_exps\.=CPU" -b 10105
@@ -30,7 +30,7 @@ models:
     ttl: 600
   Qwen3.5-27B-IQ3_M:
     cmd: |-
-      C:\LLM\llama.cpp\build\bin\Release\llama-server.exe
+      C:\LLM\llama.cpp-b13572\bin\llama-server.exe
         --host 127.0.0.1 --port ${PORT}
         --model C:\LLM\models\bartowski\Qwen_Qwen3.5-27B-GGUF\Qwen_Qwen3.5-27B-IQ3_M.gguf
         --ctx-size 32768 --flash-attn on --jinja -ctk q4_0 -ctv q4_0 -ngl 121 -t 10
@@ -38,7 +38,7 @@ models:
     ttl: 600
   Qwen3.8-27B-UD-Q3_K_XL:
     cmd: |-
-      C:\LLM\llama.cpp\build\bin\Release\llama-server.exe
+      C:\LLM\llama.cpp-b13572\bin\llama-server.exe
         --host 127.0.0.1 --port ${PORT}
         --model C:\LLM\models\unsloth\Qwen3.8-27B-GGUF\Qwen3.8-27B-UD-Q3_K_XL.gguf
         --ctx-size 102400 --flash-attn on --parallel 1 --no-mmproj
