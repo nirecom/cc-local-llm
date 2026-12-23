@@ -9,7 +9,8 @@ one layer has its own page, and a new generation gets a new page:
 
 | Page | Covers |
 |---|---|
-| [tuning/qwen4.md](tuning/qwen4.md) | Qwen4-35B-A3B against Flash-Next: speed, coding tasks, reasoning effort |
+| [tuning/qwen4.md](tuning/qwen4.md) | Qwen4-35B-A3B against Flash-Next on the Mac: speed, coding tasks, reasoning effort |
+| [tuning/qwen4-windows.md](tuning/qwen4-windows.md) | Qwen4-35B-A3B against Qwen3.8-27B on the Windows PC: VRAM left for the desktop, speed, coding tasks |
 | [tuning/qwen3.8.md](tuning/qwen3.8.md) | Qwen3.8-27B and Flash-Next on the Mac: MTP, memory vs context, prefix caching, quantization recipe |
 | [tuning/qwen3.8-llama-cpp.md](tuning/qwen3.8-llama-cpp.md) | Flash-Next under llama.cpp against MLX, with IFEval |
 | [tuning/deepseek-v4.1-flash-1214.md](tuning/deepseek-v4.1-flash-1214.md) | The fable tier's evaluation |
@@ -39,6 +40,33 @@ Method and caveats: [tuning/qwen4.md](tuning/qwen4.md).
 
 **The opus tier stays on Flash-Next** (2026-12-21), because the tier mostly repairs existing code.
 Qwen4 stays configured but unrouted.
+
+## Qwen generations on the Windows PC
+
+This PC (RTX 5070 Ti 16 GB, 128 GB RAM) is also a desktop in daily use. A setting that fills the
+VRAM scores well and is still useless here: during one such measurement the screen became too slow
+to click. So the first requirement is **2,000 MiB of VRAM left free at peak**, on top of what the
+desktop already uses, and speed comes second.
+
+| At ctx 102400 | Qwen3.8-27B, former production flags | Qwen3.8-27B, trimmed to leave room | Qwen4-35B-A3B |
+|---|---|---|---|
+| VRAM left at peak in daytime use | almost none | about 1,800 MiB | **about 2,300 MiB** |
+| Prefill at 100k, tok/s | 1,273 | 1,121 | **3,304** |
+| Decode at 100k, tok/s | 52 | 15 | **95** |
+| Coding: bug repair, 4 tasks | 186 of 298 | not run | **282 of 298** |
+| Coding: new module from a specification, 3 tasks | 63 of 200 | not run | **195 of 200** |
+| Average time per coding run | 11.5 min | not run | **4.8 min** |
+
+Qwen4 is the only one of the three that meets the requirement, and it is also the fastest. The 27B
+gives up most of its decode speed and still falls short of the 2,000 MiB.
+
+The coding rows count hidden tests passed over two runs, the 27B at effort `xhigh` and Qwen4 at
+`high`. The gap is mostly about finishing, not about code quality: 7 of the 14 27B runs hit the
+32,000-token output limit while reasoning. In the 7 that did not, the 27B passed 223 of 232 against
+217 for Qwen4, but took 4.3 times as long.
+
+How the desktop feels while Qwen4 is generating has not been checked in daytime use. Method, every
+setting tried and the caveats: [tuning/qwen4-windows.md](tuning/qwen4-windows.md).
 
 ## Server flags (ds4-server)
 
