@@ -90,8 +90,8 @@ showed long reasoning, not repeated text:
 | `low` | 19,983 tokens, then a tool call | 15 tokens, then a tool call |
 
 These runs called llama-swap directly. The opus route sets `max_tokens: 8192`, less than the 10,286
-above, and whether that overrides the limit Claude Code sends was not verified. Check it through
-the gateway before routing a tier to Qwen4.
+above, but that does not cap the output: the gateway passes on the limit the client sends
+([checked on the Windows route](qwen4-windows.md#reasoning-effort)).
 
 The chat templates accept different values, and anything else returns HTTP 500:
 
@@ -115,5 +115,6 @@ column measured above. Its `medium` was measured only on the first four tasks, w
 close the gap on the specification tasks either (100 of 200): most runs still hit the 20-minute
 limit, so the gap there comes from decode speed more than from reasoning length.
 
-Not done: a Qwen4 entry in `proxy/normalize.py`, and a check through the gateway of whether the
-opus route's `max_tokens: 8192` caps the output. Both are needed before any tier is routed to Qwen4.
+Not done: a Qwen4 entry in `proxy/normalize.py`. It is needed before a tier is routed to Qwen4 on the
+Mac. The Windows tiers do not pass through that proxy and map the effort in the chat template instead
+([qwen4-windows.md](qwen4-windows.md#reasoning-effort)).

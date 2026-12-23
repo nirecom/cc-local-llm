@@ -60,6 +60,9 @@ desktop already uses, and speed comes second.
 Qwen4 is the only one of the three that meets the requirement, and it is also the fastest. The 27B
 gives up most of its decode speed and still falls short of the 2,000 MiB.
 
+**The haiku, sonnet and subagent tiers moved to Qwen4** (2026-12-23). The 27B stays configured but
+unrouted, so going back is a change to the route only.
+
 The coding rows count hidden tests passed over two runs, the 27B at effort `xhigh` and Qwen4 at
 `high`. The gap is mostly about finishing, not about code quality: 7 of the 14 27B runs hit the
 32,000-token output limit while reasoning. In the 7 that did not, the 27B passed 223 of 232 against

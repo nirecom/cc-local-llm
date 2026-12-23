@@ -20,31 +20,31 @@
 # exactly one route, all five claimed somewhere. See docs/architecture.md.
 
 model_list:
-  # --- Haiku, sonnet and the subagent route: Qwen3.8-27B via llama-swap @ the Windows PC ---
+  # --- Haiku, sonnet and the subagent route: Qwen4-35B-A3B via llama-swap @ the Windows PC ---
   # One entry, three tiers: llama-swap's heavy group on that PC is exclusive, so a haiku
   # on its own model would evict the sonnet one on every call and reload it on the next.
   # The subagent tier shares the same key for that reason -- a route naming anything else
   # would thrash too.
-  - model_name: qwen3.8-27b
+  - model_name: qwen4-35b-a3b
     litellm_params:
       ccgw_tiers: [haiku, sonnet, subagent]
-      model: openai/Qwen3.8-27B-UD-Q3_K_XL
+      model: openai/Qwen4-35B-A3B-UD-Q4_K_M
       api_base: os.environ/LITELLM_LLAMASWAP_URL
       api_key: none
       stream: true
       max_tokens: 8192
       context_window: 102400
-      # A cold 76,800-token prefill is 85s at this backend's measured 908 tok/s, so
-      # the former 60s timeout expired on the first turn after every compaction.
+      # A cold 84,000-token prompt answers in about 23s, plus about 9s to load the model.
+      # The rest is for requests that wait: the backend has one slot for all three tiers.
       timeout: 600
       # drop_params discards unsupported params instead of 400ing. reasoning_effort
       # is not in the openai/ supported list for an unrecognised model name, so it
       # needs re-admitting by name -- the client's /effort must reach the backend.
       drop_params: true
       allowed_openai_params: ["reasoning_effort"]
-    # Without this, LiteLLM degrades the client's xhigh/max to high before the
-    # backend sees it. Qwen3.8 templates accept only xhigh/medium/low, and other
-    # backends ignore the field, so passing xhigh through is right either way.
+    # Without this, LiteLLM degrades the client's xhigh/max to high before the backend
+    # sees it. The backend's chat template picks the effort the model runs at (Qwen4:
+    # medium/xhigh/max become high), so the client's value is passed on as it is.
     # supports_max stays undeclared on purpose: max then degrades to xhigh, not high.
     model_info:
       supports_xhigh_reasoning_effort: true

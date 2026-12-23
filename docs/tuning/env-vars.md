@@ -81,8 +81,8 @@ of the child's environment entirely, rather than set to something that resolves 
 |---|---|---|
 | Fable | `deepseek-v4.1-flash-1214` | ds4, Mac |
 | Opus | `qwen3.8-flash-next-mixed-3_8bit` | `mlx_vlm.server`, Mac |
-| Sonnet | `qwen3.8-27b` | Qwen3.8-27B, Windows llama-swap |
-| Haiku, Subagent | `qwen3.8-27b` | the same route as Sonnet |
+| Sonnet | `qwen4-35b-a3b` | Qwen4-35B-A3B, Windows llama-swap |
+| Haiku, Subagent | `qwen4-35b-a3b` | the same route as Sonnet |
 
 Haiku, Sonnet and the subagent route share one entry because the Windows `heavy` group is
 exclusive: a second Windows route would be swapped in and out against the tier running beside it.

@@ -127,3 +127,22 @@ stand-in backend:
   and as `high` when it does not.
 - A request with a fixed thinking budget goes to `/v1/responses`, not `/v1/chat/completions`.
 - The client's `max_tokens` is passed on unchanged. The route's `max_tokens: 8192` does not cap it.
+
+## Decision
+
+**The haiku, sonnet and subagent tiers run on Qwen4 (2026-12-23).** It is the only setting tried that
+keeps the desktop usable, and it also won on speed and on finished coding work.
+
+Checked before the switch, in daytime use, with LiteLLM 1.114.0 on this PC in front of llama-swap
+and requests shaped like Claude Code's:
+
+- Every effort value, disabled thinking, a fixed thinking budget and a tool call all worked.
+- A cold 84,000-token prompt started answering after 23 s and gave the right answer.
+- A 10,000-token output was not cut at the route's 8,192.
+- VRAM peaked at 13,797 MiB with the desktop using about 1,560, which left **2,199 MiB**.
+
+To go back, point the route in `litellm-server/config.yaml` at `Qwen3.8-27B-UD-Q3_K_XL` again. Its
+entry is unchanged.
+
+Not checked: how the desktop feels while Qwen4 generates in daytime use, and prompts longer than
+100k.

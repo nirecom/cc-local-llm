@@ -108,7 +108,7 @@ Send one request per route through the **Anthropic /v1/messages** endpoint, the 
 sends. Haiku and sonnet share one routing key, so the first line exercises both.
 
 ```sh
-curl -sk -X POST https://127.0.0.1:8445/v1/messages -H 'Content-Type: application/json' -H "x-api-key: $LITELLM_MASTER_KEY" -H 'anthropic-version: 2023-06-01' -d '{"model":"qwen3.8-27b","max_tokens":100,"messages":[{"role":"user","content":"hi"}]}'
+curl -sk -X POST https://127.0.0.1:8445/v1/messages -H 'Content-Type: application/json' -H "x-api-key: $LITELLM_MASTER_KEY" -H 'anthropic-version: 2023-06-01' -d '{"model":"qwen4-35b-a3b","max_tokens":100,"messages":[{"role":"user","content":"hi"}]}'
 curl -sk -X POST https://127.0.0.1:8445/v1/messages -H 'Content-Type: application/json' -H "x-api-key: $LITELLM_MASTER_KEY" -H 'anthropic-version: 2023-06-01' -d '{"model":"deepseek-v4.1-flash-1214","max_tokens":100,"messages":[{"role":"user","content":"hi"}]}'
 curl -sk -X POST https://127.0.0.1:8445/v1/messages -H 'Content-Type: application/json' -H "x-api-key: $LITELLM_MASTER_KEY" -H 'anthropic-version: 2023-06-01' -d '{"model":"laguna-s-2.1","max_tokens":100,"messages":[{"role":"user","content":"hi"}]}'
 ```
