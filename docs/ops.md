@@ -345,6 +345,14 @@ release can drop a flag, and the entry then fails to start. Then change the path
 `config.yaml`, which llama-swap reads in place. Keep the previous directory until the new release
 has served every entry; restoring the old paths and flags is the rollback.
 
+**Updating llama-swap:** download the Windows zip from the llama-swap releases page, compare its
+checksum with the published one, and read the release notes for config changes. Before touching the
+service, run the new binary with `-validate` against the live `config.yaml`, then start it on another
+port and send a request. Then, from an **elevated** pwsh, stop the `llama-swap` service, rename the
+old exe to `llama-swap-v<old>.exe`, put the new one in its place, and start the service again. Check
+that `llama-swap-caddy` is running too. `/api/version` shows which version is serving. Renaming the
+old exe back is the rollback.
+
 **Tuning the MoE cache:** `moe-cache-tune.py` starts `llama-server` itself, so stop using the
 local tiers while it runs. It picks `--moe-cache-mib` and `--moe-cache-cpu-share` only; every other
 flag stays as given. Pass `--out`, because the default writes into the current directory:

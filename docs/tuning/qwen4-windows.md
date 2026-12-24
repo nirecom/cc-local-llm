@@ -140,6 +140,8 @@ and requests shaped like Claude Code's:
 - A cold 84,000-token prompt started answering after 23 s and gave the right answer.
 - A 10,000-token output was not cut at the route's 8,192.
 - VRAM peaked at 13,797 MiB with the desktop using about 1,560, which left **2,199 MiB**.
+- On 2026-12-25 other programs were using 2,214 MiB before the model loaded. That left **1,735 MiB**,
+  below the 2,000 MiB limit, with short prompts only. The model itself used no more than before.
 
 To go back, point the route in `litellm-server/config.yaml` at `Qwen3.8-27B-UD-Q3_K_XL` again. Its
 entry is unchanged.
