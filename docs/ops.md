@@ -353,6 +353,16 @@ old exe to `llama-swap-v<old>.exe`, put the new one in its place, and start the 
 that `llama-swap-caddy` is running too. `/api/version` shows which version is serving. Renaming the
 old exe back is the rollback.
 
+**Updating Caddy:** this interrupts all five front ends (see the blast radius below). Read the
+release notes, then run the new binary with `validate` against the live Caddyfile and try it on other
+ports. The live Caddy also holds port 80 for HTTPS redirects, so a test Caddyfile needs its own
+`http_port`. For the update, keep a copy of the old `caddy.exe` for rollback, then:
+
+1. Stop `llama-swap-caddy` from an **elevated** pwsh.
+2. Run `winget upgrade --exact --id CaddyServer.Caddy` from a **normal** pwsh. winget installed Caddy
+   per user and refuses to change it from an elevated one.
+3. Start the service from the elevated pwsh and run the checks under Verification below.
+
 **Tuning the MoE cache:** `moe-cache-tune.py` starts `llama-server` itself, so stop using the
 local tiers while it runs. It picks `--moe-cache-mib` and `--moe-cache-cpu-share` only; every other
 flag stays as given. Pass `--out`, because the default writes into the current directory:
