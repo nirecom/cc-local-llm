@@ -175,7 +175,8 @@ prefill, 717 s, peak 109.7 GB against the 115.45 GB ceiling — 0.3 GB off the 1
 line predicts. Native 262,144 would take past 1,100 s at that rate. Note this measurement needs
 APC off, since its second copy of the KV puts 200k at 126.5 GB. The two are mutually exclusive:
 ~230k at roughly twelve minutes a turn, or ~115k at 1.3 s. Only the latter is a usable tier, and
-`CLAUDE_CODE_AUTO_COMPACT_WINDOW` keeps prompts to 76,800 in either case.
+auto-compact keeps prompts to about 77,400 in either case
+([how it is computed](env-vars.md#where-auto-compact-starts)).
 
 Two cautions on that last row. The prefill figure is *higher* than the no-drafter run, which MTP
 cannot cause — the target still does one full forward pass — so read it as run-to-run noise, not
@@ -252,8 +253,8 @@ normalization only earned its keep on the ds4 tier, which keeps its own KV cache
 
 The measured line above is not just an operating limit; it is the constraint that picks the
 quantization recipe. With APC on, `peak ≈ weights + 3.1 GB + 170.6 KB/token`, and a routed opus
-tier has to hold `CLAUDE_CODE_AUTO_COMPACT_WINDOW` — 102400, of which 76,800 tokens actually
-reach the backend — inside the 112 GB practical budget. Every gigabyte spent on weights is
+tier has to hold `CLAUDE_CODE_AUTO_COMPACT_WINDOW` — 102400, of which about 77,400 tokens
+actually reach the backend — inside the 112 GB practical budget. Every gigabyte spent on weights is
 therefore about 6k tokens of reachable context.
 
 | build | weights | reachable, APC off | reachable, APC on |
@@ -263,8 +264,7 @@ therefore about 6k tokens of reachable context.
 | mixed, experts up/gate 3bit + down 4bit | 89.5 GiB | ~150k | ~75k |
 | `pipenetwork/…-MLX-mixed-4_8bit` verbatim | 98.9 GiB | ~32k | ~16k |
 
-Only the first two clear the 76,800-token window with margin. The 89.5 GiB variant lands on it
-with none, and the upstream 4/8-bit build cannot serve the tier at all. That is why the adopted
+Only the first two clear 77,400 tokens with margin. The 89.5 GiB variant falls just short, and the upstream 4/8-bit build cannot serve the tier at all. That is why the adopted
 recipe drops **only** the routed experts to 3 bits and keeps everything else at the published
 mixed-precision allocation, rather than taking a publisher's build as-is or spending bits on the
 expert `down` projections.

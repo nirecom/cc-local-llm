@@ -6,7 +6,34 @@
 |---|---|---|
 | `ANTHROPIC_BASE_URL` | `https://<mac-ip>:8443` | Route CC to the ccgw proxy (TLS). |
 | `ANTHROPIC_AUTH_TOKEN` | must match `CCGW_PROXY_AUTH_TOKEN` | The proxy now enforces auth; the token must match the proxy's secret. |
-| `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` | `102400`, `75` | One window for every tier ([why 102400](windows-host.md#why-the-context-window-is-102400-and-why-the-floor-is-here)), compacting at 76,800 tokens by CC's count. CC otherwise assumes the model's nominal window and never compacts in time. The 75% also absorbs the tokenizer mismatch: ds4 counts more tokens than CC for the same text, and its count must stay under `--ctx`. |
+| `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` | `102400`, `75` | One window for every tier ([why 102400](windows-host.md#why-the-context-window-is-102400-and-why-the-floor-is-here)). CC otherwise assumes the model's nominal window and never compacts in time. Where compaction actually starts: [below](#where-auto-compact-starts). |
+| `CLAUDE_CODE_MAX_OUTPUT_TOKENS` | `12000` | The most one reply may use, thinking included. CC reserves this much of the window (up to 20,000) for the reply, so a lower cap starts compaction later. It does not set how hard the model thinks; effort does. |
+
+### Where auto-compact starts
+
+Read from Claude Code 2.1.358, and the first row matches a measured session:
+
+- usable window = `CLAUDE_CODE_AUTO_COMPACT_WINDOW` − min(max output, 20,000)
+- compaction starts at the smaller of usable window × `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` and
+  usable window − 13,000
+
+| max output | PCT in effect | starts at |
+|---|---|---|
+| unset (32,000) | 95 | 69,400 |
+| `12000` | 95 | 77,400 |
+| `12000` | 75 | 67,800 |
+
+The launcher sets PCT to 75, but an `env` block in the user's `~/.claude/settings.json` overrides
+it. With 95 there, the 13,000 margin decides instead of the percentage. The other docs use 77,400,
+the higher of the two, because a backend has to hold it. ds4 counts more tokens than CC for the
+same text, so its `--ctx` needs room above that number.
+
+**Why 12,000.** A long workflow on `qwen4-35b-a3b` stopped with "Autocompact is thrashing": about
+57k–65k tokens were left after each compaction, so the 69,400 start came back within a few turns.
+The largest reply in that session was 7,381 tokens, but a coding task at effort `high` needed 10,286
+for its first reply ([qwen4.md](qwen4.md#reasoning-effort)), which rules out 8,192. The same task used
+19,983 at `low` and all 32,000 at `xhigh`; replies that long are cut off at this cap. Whether the workflow now runs to
+the end has not been tested.
 
 ### Per-tier thinking split without a router (optional)
 

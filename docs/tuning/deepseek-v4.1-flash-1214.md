@@ -41,7 +41,7 @@ The served entry pins `--model` to the Q2 file and does not use the `ds4flash.gg
 |---|---|---|
 | `--ssd-streaming` | on | The weights are 365.7 GB, so most routed experts have to be read from SSD. Engram is always read from disk. |
 | `--ssd-streaming-cache-experts` | unset | The automatic budget worked without swapping. |
-| `--ctx` | `131072` | Claude Code compacts at 76,800 tokens (102400 x 75%) by its own count. ds4 counts the same text as more tokens, so the server needs room above that. The first runs used 32768. |
+| `--ctx` | `131072` | Claude Code compacts at up to 77,400 tokens by its own count ([how it is computed](env-vars.md#where-auto-compact-starts)). ds4 counts the same text as more tokens, so the server needs room above that. The first runs used 32768. |
 | `--kv-disk-dir` | `~/Library/Caches/ds4-server/kv-v4.1-flash-1214` | Separate directory, so that no other model's prefix can be reused. |
 | `--kv-disk-space-mb` | `8192` | Limits the space used by the KV cache on disk. |
 | `--kv-cache-cold-max-tokens`, `--kv-cache-continued-interval-tokens` | `90000`, `50000` | Same values as `deepseek-v4-flash`. Set for the 128K run only. |

@@ -115,6 +115,7 @@ See [docs/ops.md](docs/ops.md#client-macos--linux).
 | Client | `LITELLM_ANTHROPIC_BASE_URL` | `https://<mac-lan-ip>:8445` |
 | Client | `CLAUDE_CODE_AUTO_COMPACT_WINDOW` | `102400` |
 | Client | `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` | `75` |
+| Client | `CLAUDE_CODE_MAX_OUTPUT_TOKENS` | `12000` |
 
 See [docs/tuning.md](docs/tuning.md) for the full reference, [docs/infrastructure.md](docs/infrastructure.md)
 for hosts/ports/paths, and [docs/history.md](docs/history.md) for why each value is what it is.

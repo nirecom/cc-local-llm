@@ -28,7 +28,7 @@ tokens on the same text.
 | ~87.0k | 1629, 1602 | 721, 724 | 39.7, 39.3 | 25.5, 25.9 | 65.2 GB | 97.7 GB |
 
 Speeds are tok/s. At 87k, Qwen4 is 2.2x faster on prefill, 1.5x on decode, and 32.5 GB smaller.
-Claude Code compacts at 76,800 tokens, so the table covers what the tier receives. Nothing longer
+Claude Code compacts at up to 77,400 tokens, so the table covers what the tier receives. Nothing longer
 was measured.
 
 Both passed all 18 instruction-following probes (9 kinds, thinking off and `low`), and neither

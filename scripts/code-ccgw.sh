@@ -323,10 +323,12 @@ export CLAUDE_STREAM_IDLE_TIMEOUT_MS=600000
 # Align auto-compaction with the tightest backend ceiling. A single env var cannot
 # differentiate per-tier, so this is the floor over every routed tier -- measured, not
 # assumed: 100k runs on the Windows sonnet/haiku backend at 1335 tok/s prefill and
-# 22.7 decode, and the Mac opus tier reaches ~115k with APC on. The 75% below is what
-# actually reaches a backend, so 76,800 (see code-ccgw.ps1 for the same note).
+# 22.7 decode, and the Mac opus tier reaches ~115k with APC on. Claude Code reserves the
+# output cap out of this window before it decides when to compact, so the cap is set too:
+# docs/tuning/env-vars.md has the arithmetic.
 export CLAUDE_CODE_AUTO_COMPACT_WINDOW=102400
 export CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=75
+export CLAUDE_CODE_MAX_OUTPUT_TOKENS=12000
 
 # Launch VS Code in an isolated process. A distinct --user-data-dir starts a separate
 # VS Code instance; VS Code otherwise shares one process (and one environment) across

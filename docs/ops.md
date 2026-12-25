@@ -436,7 +436,7 @@ Then launch VS Code with the ccgw backend via the bundled wrapper:
 The wrapper loads `.env`, then sets the ccgw env (`ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`,
 the per-tier model aliases (the tier table under "Client (macOS / Linux)" applies here too),
 `NODE_EXTRA_CA_CERTS` from `CCGW_CA_CERT`, and `CLAUDE_CODE_AUTO_COMPACT_WINDOW=102400` /
-`CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=75`), then launches VS Code. There is exactly one route: the
+`CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=75` / `CLAUDE_CODE_MAX_OUTPUT_TOKENS=12000`), then launches VS Code. There is exactly one route: the
 direct CCGW Proxy path is retired, so an unset `LITELLM_ANTHROPIC_BASE_URL` or
 `LITELLM_CLIENT_KEY` is an error and the wrapper exits rather than falling back to a placeholder
 that would surface later as a confusing 401. A value set in the shell takes precedence over

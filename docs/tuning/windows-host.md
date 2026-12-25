@@ -63,7 +63,8 @@ a second model there would be swapped in and out on every call that named it —
 group, two backends are strictly worse than one, and that holds for the subagent route as much as
 for haiku.
 
-75% of 102400 is 76,800, which is what a backend actually receives. Through the gateway, a cold
+Claude Code compacts at up to 77,400 tokens of that window
+([how it is computed](env-vars.md#where-auto-compact-starts)). Through the gateway, a cold
 prompt of 84,000 tokens started answering after 23 s on Qwen4, and loading the model takes about 9 s
 more. The LiteLLM `timeout` stays at 600 s because the entry has a single slot: a request from one
 tier waits while another tier's is being generated.
