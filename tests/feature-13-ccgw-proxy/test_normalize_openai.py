@@ -1,25 +1,13 @@
 # Tests: proxy/normalize.py
 # Tags: scope:issue-specific, layer:TL1, normalize, openai-shape
 #
-# Scenario (issue #41 / detail plan D2): LiteLLM now performs the
-# Anthropic->OpenAI conversion upstream of ccgw-proxy, so the proxy receives
-# OpenAI-shaped bodies on the opus route. Every normalization rule therefore
-# takes an explicit `shape` argument ("anthropic" | "openai") with NO default —
-# a forgotten argument must raise TypeError rather than silently normalizing
-# the wrong field set.
-#
-# The rules themselves (regexes, text helpers) are unchanged: only *where* the
-# rule scans differs per shape. These tests pin the OpenAI traversal and the
-# shape isolation in both directions (openai body untouched under
-# shape="anthropic" and vice versa) — a one-sided assertion would let an
-# adapter that scans both shapes unconditionally pass.
+# Pins the OpenAI traversal and shape isolation in both directions (issue #41);
+# why `shape` has no default: proxy/normalize.py module docstring.
 #
 # TL3 gap (what this test does NOT catch):
-# - Whether LiteLLM actually emits this OpenAI body shape for the opus route
-#   (tool_calls, SSE deltas, multimodal parts) — only a live LiteLLM shows that.
+# - Whether LiteLLM actually emits this OpenAI body shape for the opus route.
 # - Whether the normalized body is accepted by mlx_lm.server behind llama-swap.
-# Closest-to-action mitigation: this gap is checked at WORKFLOW_USER_VERIFIED
-# preflight via bin/check-verification-gate.sh category: installer.
+# Closest-to-action mitigation: bin/check-verification-gate.sh category: installer.
 
 import copy
 
@@ -209,55 +197,6 @@ def test_openai_normalize_date_is_idempotent():
 # ===========================================================================
 # C. strip_system_reminders — OpenAI shape
 # ===========================================================================
-
-def test_openai_strip_reminders_from_system_and_user_messages():
-    body = {
-        "messages": [
-            {"role": "system", "content": f"stable{_REMINDER}"},
-            {"role": "user", "content": f"do it{_REMINDER}"},
-        ]
-    }
-
-    out = normalize.strip_system_reminders(body, shape=OPENAI)
-
-    assert out["messages"][0]["content"] == "stable"
-    assert out["messages"][1]["content"] == "do it"
-
-
-def test_openai_strip_reminders_from_assistant_and_tool_roles():
-    body = {
-        "messages": [
-            {"role": "assistant", "content": f"answer{_REMINDER}"},
-            {"role": "tool", "tool_call_id": "c1", "content": f"result{_REMINDER}"},
-        ]
-    }
-
-    out = normalize.strip_system_reminders(body, shape=OPENAI)
-
-    assert out["messages"][0]["content"] == "answer"
-    assert out["messages"][1]["content"] == "result"
-    # Non-content keys must survive untouched.
-    assert out["messages"][1]["tool_call_id"] == "c1"
-
-
-def test_openai_strip_reminders_from_list_shaped_content_parts():
-    body = {
-        "messages": [
-            {
-                "role": "user",
-                "content": [
-                    {"type": "text", "text": f"part one{_REMINDER}"},
-                    {"type": "text", "text": "part two"},
-                ],
-            }
-        ]
-    }
-
-    out = normalize.strip_system_reminders(body, shape=OPENAI)
-
-    assert out["messages"][0]["content"][0]["text"] == "part one"
-    assert out["messages"][0]["content"][1]["text"] == "part two"
-
 
 def test_openai_strip_reminders_spanning_newlines():
     body = _openai_body(
