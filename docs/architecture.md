@@ -78,13 +78,13 @@ be achieved by env-var wiring alone.
 
 ### Why prompt normalization
 
-Claude Code injects volatile content into every system prompt: working directory, git status, platform, OS version, shell, auto-memory path, and `<system-reminder>` blocks. This volatile prefix changes on every request and breaks KV cache prefix continuity — the model must re-prefill from scratch each turn. The proxy normalizes four properties before forwarding to ds4, and clamps a fifth field that is unrelated to caching:
+Claude Code injects volatile content into every system prompt: working directory, git status, platform, OS version, shell, auto-memory path, and `<system-reminder>` blocks (stripped from the system prompt only; those in the conversation pass through unchanged). This volatile prefix changes on every request and breaks KV cache prefix continuity — the model must re-prefill from scratch each turn. The proxy normalizes four properties before forwarding to ds4, and clamps a fifth field that is unrelated to caching:
 
 | Rule | What it does | Why |
 |---|---|---|
 | `move_dynamic_sections` | Removes volatile system-prompt lines and appends them to the first user message | System prompt prefix stays stable; KV cache hits on every subsequent turn |
 | `normalize_date` | Collapses `Today's date is YYYY-MM-DDTHH:MM:SSZ` to `YYYY-MM-DD` | Time component changes every second; bare date is stable for one calendar day |
-| `strip_system_reminders` | Removes `<system-reminder>…</system-reminder>` blocks | Session-scoped injections differ across turns; stripping them stabilises the prefix |
+| `strip_system_reminders` | Removes `<system-reminder>…</system-reminder>` blocks from the system prompt (OpenAI shape: the leading run of system messages) | Injections there differ across turns and break the prefix. Conversation ones stay: completion notices, CLAUDE.md and hook feedback arrive in the same tag |
 | `sort_tools` | Sorts the `tools` array by name | Tool order can vary; deterministic order gives the same prompt bytes across requests |
 | `clamp_reasoning_effort` | Rewrites `reasoning_effort` to a value the target model's chat template accepts (`qwen3.8`: `high`/`max`→`xhigh`, `minimal`→`low`) | Qwen3.8's template raises on any other value, turning the request into an HTTP 500 with zero tokens returned. Keyed on the body's model name, not the tier, since which model backs which tier lives in `.env` |
 

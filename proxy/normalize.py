@@ -8,7 +8,8 @@ deterministic A->B->C->D->E order:
                                stays stable across requests.
   B. normalize_date          - collapse a timestamped "Today's date" line to
                                a bare YYYY-MM-DD.
-  C. strip_system_reminders  - drop <system-reminder>...</system-reminder>.
+  C. strip_system_reminders  - drop <system-reminder>...</system-reminder> from
+                               the system prompt only.
   D. sort_tools              - sort the tools array by name for determinism.
   E. clamp_reasoning_effort  - rewrite reasoning_effort to a value the target
                                model's chat template accepts.
@@ -103,16 +104,23 @@ def _iter_messages(body: dict) -> Iterator[dict]:
             yield msg
 
 
-def _map_system_text(body: dict, shape: str, fn: _TextFn) -> None:
+def _map_system_text(
+    body: dict, shape: str, fn: _TextFn, *, leading_only: bool = False,
+) -> None:
     """Rewrite every system-prompt text of the given shape, in place.
 
     Anthropic keeps the system prompt in body["system"] (a string or a list of
     content blocks); OpenAI carries it as one or more role="system" messages.
+
+    leading_only limits the OpenAI shape to the run of system messages before
+    the first non-system one; it has no effect on the Anthropic shape.
     """
     if shape == OPENAI:
         for msg in _iter_messages(body):
             if msg.get('role') == 'system':
                 _map_text_in_place(msg, fn)
+            elif leading_only:
+                break
         return
 
     system = body.get('system')
@@ -235,37 +243,13 @@ def _strip_reminders_in_text(text: str) -> str:
 
 
 def strip_system_reminders(body: dict, *, shape: str) -> dict:
-    """Remove every <system-reminder>...</system-reminder> block (DOTALL)."""
+    """Remove <system-reminder>...</system-reminder> blocks from the system prompt.
+
+    Reminders inside the conversation are kept: they carry content the model
+    must see, such as background-agent completion notices and CLAUDE.md.
+    """
     body = copy.deepcopy(body)
-    _map_system_text(body, shape, _strip_reminders_in_text)
-
-    for msg in _iter_messages(body):
-        if shape == OPENAI:
-            # The system prompt is a message here and was handled above; every
-            # other role carries its payload in the same "content" field.
-            if msg.get('role') != 'system':
-                _map_text_in_place(msg, _strip_reminders_in_text)
-            continue
-
-        content = msg.get('content')
-        if isinstance(content, str):
-            msg['content'] = _strip_reminders_in_text(content)
-        elif isinstance(content, list):
-            for block in content:
-                if not isinstance(block, dict):
-                    continue
-                if 'text' in block:
-                    if isinstance(block['text'], str):
-                        block['text'] = _strip_reminders_in_text(block['text'])
-                elif isinstance(block.get('content'), str):
-                    # tool_result blocks carry their payload in "content",
-                    # not "text" — strip reminders there too.
-                    block['content'] = _strip_reminders_in_text(block['content'])
-                elif isinstance(block.get('content'), list):
-                    # tool_result with list-shaped content (nested blocks).
-                    for sub in block['content']:
-                        if isinstance(sub, dict) and isinstance(sub.get('text'), str):
-                            sub['text'] = _strip_reminders_in_text(sub['text'])
+    _map_system_text(body, shape, _strip_reminders_in_text, leading_only=True)
     return body
 
 
